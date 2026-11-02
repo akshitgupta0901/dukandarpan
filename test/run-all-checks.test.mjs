@@ -61,26 +61,26 @@ describe("runOneQueryWithRetry", () => {
     await runOneQueryWithRetry(makeQuery(4, "cafe"), {
       runCheckFn: async (id, opts) => {
         receivedOpts = opts;
-        return { rawResultId: 1, snapshots: [], organicChecked: true, serpApiCallsMade: 2 };
+        return { rawResultId: 1, snapshots: [], organicChecked: true, searchCalls: 2 };
       },
       sleepFn: async () => {},
     });
     assert.deepEqual(receivedOpts, { includeOrganic: true });
   });
 
-  test("includeOrganic: false is forwarded to runCheckFn, and its own reported serpApiCallsMade is used", async () => {
+  test("includeOrganic: false is forwarded to runCheckFn, and its own reported searchCalls is used", async () => {
     let receivedOpts;
     const result = await runOneQueryWithRetry(makeQuery(5, "restaurant"), {
       includeOrganic: false,
       runCheckFn: async (id, opts) => {
         receivedOpts = opts;
-        return { rawResultId: 1, snapshots: [{}], organicChecked: false, serpApiCallsMade: 1 };
+        return { rawResultId: 1, snapshots: [{}], organicChecked: false, searchCalls: 1 };
       },
       sleepFn: async () => {},
     });
     assert.deepEqual(receivedOpts, { includeOrganic: false });
     assert.equal(result.organicChecked, false);
-    assert.equal(result.serpApiCallsMade, 1); // maps-only: 1, not the includeOrganic:true default of 2
+    assert.equal(result.searchCalls, 1); // maps-only: 1, not the includeOrganic:true default of 2
   });
 
   test("a failed query with includeOrganic:false estimates credits at 1/attempt, not 2", async () => {
@@ -93,7 +93,7 @@ describe("runOneQueryWithRetry", () => {
     });
     assert.equal(result.status, "failed");
     assert.equal(result.attempts, 2);
-    assert.equal(result.serpApiCallsMade, 2); // 2 attempts x 1 call/attempt (maps-only), not x 2
+    assert.equal(result.searchCalls, 2); // 2 attempts x 1 call/attempt (maps-only), not x 2
   });
 
   test("alertsFn runs against the snapshots from a successful check, and its count is reported", async () => {
@@ -214,7 +214,7 @@ describe("runQueriesSequentially", () => {
       includeOrganic: false,
       runCheckFn: async (id, opts) => {
         receivedOptsByQuery.push(opts);
-        return { rawResultId: id, snapshots: [{}], organicChecked: false, serpApiCallsMade: 1 };
+        return { rawResultId: id, snapshots: [{}], organicChecked: false, searchCalls: 1 };
       },
       sleepFn: async () => {},
     });
@@ -222,13 +222,13 @@ describe("runQueriesSequentially", () => {
     for (const opts of receivedOptsByQuery) assert.deepEqual(opts, { includeOrganic: false });
     for (const r of results) {
       assert.equal(r.organicChecked, false);
-      assert.equal(r.serpApiCallsMade, 1);
+      assert.equal(r.searchCalls, 1);
     }
-    const totalCalls = results.reduce((sum, r) => sum + r.serpApiCallsMade, 0);
+    const totalCalls = results.reduce((sum, r) => sum + r.searchCalls, 0);
     assert.equal(totalCalls, 4); // 4 queries x 1 call (maps-only) = 4, not 8
   });
 
-  test("demo queries (judge mode) are never searched, so they never cost a credit", async () => {
+  test("demo queries (demo mode) are never searched, so they never cost a credit", async () => {
     const searched = [];
     const queries = [
       { ...makeQuery(1, "restaurant"), is_demo: false },
@@ -239,13 +239,13 @@ describe("runQueriesSequentially", () => {
       includeOrganic: false,
       runCheckFn: async (id) => {
         searched.push(id);
-        return { rawResultId: id, snapshots: [{}], organicChecked: false, serpApiCallsMade: 1 };
+        return { rawResultId: id, snapshots: [{}], organicChecked: false, searchCalls: 1 };
       },
       sleepFn: async () => {},
     });
     assert.deepEqual(searched, [1, 3]);
     assert.deepEqual(results.map((r) => r.queryId), [1, 3]);
-    assert.equal(results.reduce((sum, r) => sum + r.serpApiCallsMade, 0), 2);
+    assert.equal(results.reduce((sum, r) => sum + r.searchCalls, 0), 2);
   });
 
   test("a list that is only demo queries makes no search and no delay", async () => {

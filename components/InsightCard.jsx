@@ -20,7 +20,7 @@ const LANGUAGES = [
 ];
 
 /**
- * Competitor teardown card, written from the SerpApi results already stored for
+ * Competitor teardown card, written from the search results already stored for
  * this business. On mount (and whenever the selected business or the language
  * changes) this only ever GETs the cached text -- recomputing it (POST) happens
  * strictly on the button click below, never automatically. The cache holds one
@@ -32,7 +32,7 @@ const LANGUAGES = [
  */
 
 const SOURCE_LABELS = {
-  teardown: { label: "Teardown", title: "Written from your SerpApi results: your listing compared with the top listings" },
+  teardown: { label: "Teardown", title: "Written from your stored search results: your listing compared with the top listings" },
   rules: { label: "Rule-based", title: "Written by built-in rules from your rank history" },
 };
 export default function InsightCard({ businessId, onInsightChange }) {
@@ -103,7 +103,7 @@ export default function InsightCard({ businessId, onInsightChange }) {
   return (
     <div className="card">
       <div className="alerts-header">
-        <h2 className="card-title">Competitor teardown, based on your SerpApi results</h2>
+        <h2 className="card-title">Competitor teardown</h2>
         <div className="card-actions">
           <div className="lang-toggle" role="group" aria-label="Recommendation language">
             {LANGUAGES.map((l) => (

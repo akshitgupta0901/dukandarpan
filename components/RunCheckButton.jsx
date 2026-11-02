@@ -38,7 +38,7 @@ export default function RunCheckButton({ business, onChecked }) {
         "Couldn't run the check, try again"
       );
       setNow(Date.now());
-      const used = result.serpApiCallsMade;
+      const used = result.searchCalls;
       const alertText = result.alertsFired > 0 ? ` · ${result.alertsFired} alert${result.alertsFired === 1 ? "" : "s"} fired` : "";
       setNotice(`Checked just now · used ${used} search credit${used === 1 ? "" : "s"}${alertText}`);
       await onChecked?.(result);

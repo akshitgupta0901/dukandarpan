@@ -53,7 +53,7 @@ function doubles({ target, runCheckFn, alertsFn } = {}) {
           return {
             queryText: "cafe near VIT Vellore",
             checkedAt: new Date(NOW).toISOString(),
-            serpApiCallsMade: o.includeOrganic ? 2 : 1,
+            searchCalls: o.includeOrganic ? 2 : 1,
             snapshots: [
               { business_id: 10, found: true, position: 2 },
               { business_id: 11, found: false, position: null },
@@ -78,7 +78,7 @@ describe("checkBusinessNow", () => {
     const out = await checkBusinessNow(10, d.opts);
     assert.deepEqual(d.calls.runCheck, [{ queryId: 4, includeOrganic: true }]);
     assert.equal(d.calls.alerts.length, 1);
-    assert.equal(out.serpApiCallsMade, 2);
+    assert.equal(out.searchCalls, 2);
     assert.equal(out.found, true);
     assert.equal(out.position, 2);
     assert.equal(out.snapshotCount, 2);
@@ -122,7 +122,7 @@ describe("checkBusinessNow", () => {
       runCheckFn: async () => {
         attempts++;
         if (attempts === 1) throw new Error("SerpApi request failed (engine=google_maps): Your account has run out of searches.");
-        return { queryText: "q", checkedAt: new Date(NOW).toISOString(), serpApiCallsMade: 1, snapshots: [] };
+        return { queryText: "q", checkedAt: new Date(NOW).toISOString(), searchCalls: 1, snapshots: [] };
       },
     });
     await assert.rejects(checkBusinessNow(10, d.opts), (err) => {
@@ -154,7 +154,7 @@ describe("checkBusinessNow", () => {
       runCheckFn: async (queryId, o) => {
         d.calls.runCheck.push({ queryId, ...o });
         await gate;
-        return { queryText: "q", checkedAt: new Date(NOW).toISOString(), serpApiCallsMade: 1, snapshots: [] };
+        return { queryText: "q", checkedAt: new Date(NOW).toISOString(), searchCalls: 1, snapshots: [] };
       },
     });
     const first = checkBusinessNow(10, d.opts);

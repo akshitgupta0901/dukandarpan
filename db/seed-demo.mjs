@@ -1,5 +1,5 @@
 /**
- * Judge-mode seed: fills a "demo cafe" category with 30 days of generated,
+ * Demo-mode seed: fills a "demo cafe" category with 30 days of generated,
  * clearly fictional history (see lib/demo-data.mjs), so the dashboard is
  * populated the moment someone opens it.
  *
@@ -13,7 +13,7 @@
  * relative to the moment you run it (the newest check is "now", the oldest 29
  * days ago), so re-run it to refresh the dates.
  *
- * No SerpApi calls and no Telegram messages: demo alerts are written with
+ * No search calls and no Telegram messages: demo alerts are written with
  * telegram_sent = false.
  */
 import { sql } from "../lib/db.mjs";
@@ -108,7 +108,7 @@ async function main() {
     )
   );
 
-  // One maps row and one organic (engine "google") row per day, so both tabs of "View SerpApi Data" are populated.
+  // One maps row and one organic (engine "google") row per day, so both tabs of "View source data" are populated.
   for (const group of chunk(data.days, RAW_CHUNK)) {
     await sql.transaction(
       group.flatMap((day) => [

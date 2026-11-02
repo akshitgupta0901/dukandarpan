@@ -99,7 +99,7 @@ describe("buildRawView: two tabs, Maps and Organic", () => {
   test("a demo query keeps the sample-data notice; its notes are replaced by that notice", () => {
     const v = view([mapsRow, organicRow], { isDemo: true });
     assert.equal(v.isDemo, true);
-    assert.equal(v.notice, "Sample data, not a real SerpApi response.");
+    assert.equal(v.notice, "Sample data, not a real search response.");
     assert.equal(v.notice, DEMO_NOTICE);
     assert.ok(v.tabs.every((t) => t.note === null));
   });
@@ -184,7 +184,7 @@ describe("loadRawView (with a fake sql)", () => {
   test("a demo query's view is marked as sample data", async () => {
     const out = await loadRawView(1, { sql: fakeSql([business], [{ ...tracked, isDemo: true }], [{ id: 1, engine: "google_maps", payload: {}, checkedAt: "2026-10-07T12:00:00Z" }]), secrets: [] });
     assert.equal(out.view.isDemo, true);
-    assert.equal(out.view.notice, "Sample data, not a real SerpApi response.");
+    assert.equal(out.view.notice, "Sample data, not a real search response.");
   });
 
   test("the raw-data query asks the database for both engines, newest of each", async () => {

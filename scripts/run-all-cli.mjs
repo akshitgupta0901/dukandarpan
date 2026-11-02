@@ -5,7 +5,7 @@ runAllChecks({ triggeredBy: "manual" })
   .then((result) => {
     console.log(
       `\nRun ${result.runRowId} (${result.runDate}): ${result.successCount}/${result.queries.length} succeeded, ` +
-        `${result.serpApiCallsMade} SerpApi call(s) used, ${result.alertsFired ?? 0} alert(s) fired\n`
+        `${result.searchCalls} search call(s) used, ${result.alertsFired ?? 0} alert(s) fired\n`
     );
     console.table(
       result.queries.map((q) => ({

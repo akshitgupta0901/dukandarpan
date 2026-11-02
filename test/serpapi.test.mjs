@@ -134,7 +134,7 @@ describe("callSerpApi", () => {
   test("no key configured: the original clear error", async () => {
     await assert.rejects(
       () => callSerpApi(PARAMS, { fetchFn: async () => assert.fail("must not call"), env: {} }),
-      /SERPAPI_API_KEY is not set/
+      /SEARCH_API_KEY is not set/
     );
   });
 });

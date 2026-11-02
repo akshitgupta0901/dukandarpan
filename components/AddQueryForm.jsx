@@ -2,8 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { fetchJson } from "../lib/fetch-json.mjs";
+import { COUNTRIES, LANGUAGES, DEFAULT_COUNTRY, DEFAULT_LANGUAGE } from "../lib/locales.mjs";
 
-const initialForm = { queryText: "", category: "", location: "", businessNames: "" };
+const initialForm = {
+  queryText: "",
+  category: "",
+  location: "",
+  country: DEFAULT_COUNTRY,
+  language: DEFAULT_LANGUAGE,
+  businessNames: "",
+};
 
 export default function AddQueryForm({ onAdded }) {
   const [form, setForm] = useState(initialForm);
@@ -52,6 +60,8 @@ export default function AddQueryForm({ onAdded }) {
             queryText: form.queryText,
             category: form.category,
             location: form.location,
+            country: form.country,
+            language: form.language,
             businessNames,
           }),
         },
@@ -112,6 +122,26 @@ export default function AddQueryForm({ onAdded }) {
               onChange={(e) => updateField("location", e.target.value)}
             />
           </div>
+          <div className="field">
+            <label htmlFor="country">Country</label>
+            <select id="country" value={form.country} onChange={(e) => updateField("country", e.target.value)}>
+              {COUNTRIES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="language">Result language</label>
+            <select id="language" value={form.language} onChange={(e) => updateField("language", e.target.value)}>
+              {LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+          </div>
           <div className="field field-span-2">
             <label htmlFor="businessNames">Businesses to track (one per line, optional)</label>
             <textarea
@@ -142,6 +172,7 @@ export default function AddQueryForm({ onAdded }) {
               <tr>
                 <th>Query</th>
                 <th>Category</th>
+                <th>Country</th>
                 <th>Lat</th>
                 <th>Lng</th>
               </tr>
@@ -151,6 +182,7 @@ export default function AddQueryForm({ onAdded }) {
                 <tr key={q.id}>
                   <td>{q.queryText}</td>
                   <td>{q.category}</td>
+                  <td>{(q.country ?? DEFAULT_COUNTRY).toUpperCase()}</td>
                   <td>{Number(q.lat).toFixed(4)}</td>
                   <td>{Number(q.lng).toFixed(4)}</td>
                 </tr>

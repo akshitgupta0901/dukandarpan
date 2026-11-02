@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    // Demo (judge-mode) categories come first so a visitor lands on the populated demo tab;
+    // Demo (demo-mode) categories come first so a visitor lands on the populated demo tab;
     // the dashboard selects the first category by default.
     const rows = await sql`
       SELECT category, bool_or(is_demo) AS "isDemo"

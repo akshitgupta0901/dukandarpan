@@ -2,7 +2,7 @@
   "name": "dukandarpan",
   "version": "1.0.0",
   "private": true,
-  "description": "Local-pack rank tracking for the SerpApi India Hackathon.",
+  "description": "Local search rank tracking for small businesses.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

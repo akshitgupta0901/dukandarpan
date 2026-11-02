@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { sql } from "../../../lib/db.mjs";
 import { geocodeLocation, isLatLng } from "../../../lib/geocode.mjs";
+import { normalizeLocale } from "../../../lib/locales.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const rows = await sql`
-      SELECT id, query_text AS "queryText", category, lat, lng
+      SELECT id, query_text AS "queryText", category, lat, lng, country, language
       FROM queries
       ORDER BY category, query_text
     `;
@@ -40,6 +41,13 @@ export async function POST(request) {
   if (!category) return NextResponse.json({ error: "category is required" }, { status: 400 });
   if (!location) return NextResponse.json({ error: "location is required" }, { status: 400 });
 
+  let locale;
+  try {
+    locale = normalizeLocale({ country: body?.country, language: body?.language });
+  } catch (err) {
+    return NextResponse.json({ error: err.message }, { status: 400 });
+  }
+
   let lat, lng;
   try {
     ({ lat, lng } = await geocodeLocation(location));
@@ -47,17 +55,18 @@ export async function POST(request) {
     return NextResponse.json({ error: err.message }, { status: 400 });
   }
 
-  // The place name the user typed is what SerpApi's organic search needs as its `location`.
+  // The place name the user typed is what the regular-results search needs as its `location`.
   // Bare coordinates can't be used that way, so those queries stay maps-only (NULL).
   const locationText = isLatLng(location) ? null : location;
 
   try {
     const [query] = await sql`
-      INSERT INTO queries (query_text, category, lat, lng, location_text)
-      VALUES (${queryText}, ${category}, ${lat}, ${lng}, ${locationText})
+      INSERT INTO queries (query_text, category, lat, lng, location_text, country, language)
+      VALUES (${queryText}, ${category}, ${lat}, ${lng}, ${locationText}, ${locale.country}, ${locale.language})
       ON CONFLICT (query_text) DO UPDATE
-        SET category = EXCLUDED.category, lat = EXCLUDED.lat, lng = EXCLUDED.lng, location_text = EXCLUDED.location_text
-      RETURNING id, query_text AS "queryText", category, lat, lng, location_text AS "locationText"
+        SET category = EXCLUDED.category, lat = EXCLUDED.lat, lng = EXCLUDED.lng, location_text = EXCLUDED.location_text,
+            country = EXCLUDED.country, language = EXCLUDED.language
+      RETURNING id, query_text AS "queryText", category, lat, lng, location_text AS "locationText", country, language
     `;
 
     const businessesAdded = [];

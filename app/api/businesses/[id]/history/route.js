@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
  *
  * Each point also carries `topCompetitor` ({ name, position, ownIsFirst } or null): the
  * best-ranked OTHER listing in the response stored for that same check (the runner-up when
- * the business is #1 itself). It comes from raw_results, so there are no SerpApi calls, and
+ * the business is #1 itself). It comes from raw_results, so there are no search calls, and
  * it is null for a check with no stored response. If those responses can't be read, the
  * history still returns, just without the competitor.
  */

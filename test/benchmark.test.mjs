@@ -190,7 +190,7 @@ describe("loadBenchmark (with a fake sql)", () => {
   test("no stored response yet: explains", async () => {
     const out = await loadBenchmark(1, { sql: fakeSql([{ id: 1, name: "X", category: "c" }], [{ queryId: 4, queryText: "q" }], []) });
     assert.equal(out.benchmark, null);
-    assert.match(out.note, /No SerpApi response stored/);
+    assert.match(out.note, /No search response stored/);
   });
 
   test("builds the benchmark from the latest stored payload", async () => {

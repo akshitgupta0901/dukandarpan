@@ -34,9 +34,9 @@ async function copyText(text) {
 }
 
 /**
- * The latest STORED SerpApi responses for a business's query, as syntax-highlighted JSON in two
+ * The latest STORED search responses for a business's query, as syntax-highlighted JSON in two
  * tabs: "Maps" (every check) and "Organic" (saved on manual checks for queries with a place name).
- * Loaded from /api/businesses/:id/raw (no SerpApi call). Long responses are collapsed to the first
+ * Loaded from /api/businesses/:id/raw (no search call). Long responses are collapsed to the first
  * lines with a "Show all" button so the modal never has to render thousands of lines at once.
  */
 export default function RawDataModal({ businessId, businessName, onClose }) {
@@ -49,7 +49,7 @@ export default function RawDataModal({ businessId, businessName, onClose }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetchJson(`/api/businesses/${businessId}/raw`, undefined, "Couldn't load the SerpApi data, try again")
+    fetchJson(`/api/businesses/${businessId}/raw`, undefined, "Couldn't load the source data, try again")
       .then((json) => !cancelled && setData(json))
       .catch((err) => !cancelled && setError(err.message));
     return () => {
@@ -83,7 +83,7 @@ export default function RawDataModal({ businessId, businessName, onClose }) {
   }
 
   return (
-    <Modal title={`SerpApi data — ${businessName}`} titleId="raw-data-title" onClose={onClose}>
+    <Modal title={`Source data — ${businessName}`} titleId="raw-data-title" onClose={onClose}>
       <div className="modal-body">
         {!data && !error && <p className="loading">Loading…</p>}
         {error && <div className="error-banner">{error}</div>}
@@ -96,7 +96,7 @@ export default function RawDataModal({ businessId, businessName, onClose }) {
               </p>
             )}
 
-            <div className="raw-tabs" role="tablist" aria-label="SerpApi response" onKeyDown={onTabKeyDown}>
+            <div className="raw-tabs" role="tablist" aria-label="Search response" onKeyDown={onTabKeyDown}>
               {data.tabs.map((t, i) => (
                 <button
                   key={t.engine}

@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
  * GET /api/businesses/:id/benchmark
  * How a business compares with the top 3 listings (rating, reviews, price level)
  * plus its listing-health checklist. Read-only: it uses the latest STORED search
- * response, never calls SerpApi or the LLM, so it is free to call on every page view.
+ * response, never runs a search or calls the LLM, so it is free to call on every page view.
  */
 export async function GET(request, { params }) {
   const { id } = await params;

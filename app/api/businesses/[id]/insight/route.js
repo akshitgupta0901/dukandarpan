@@ -52,7 +52,7 @@ export async function GET(request, { params }) {
 /**
  * POST /api/businesses/:id/insight?lang=en|hinglish
  * Always recomputes the recommendation (the competitor teardown from the stored
- * SerpApi results, or the rule-based text when there is nothing to compare) and
+ * stored search results, or the rule-based text when there is nothing to compare) and
  * overwrites the cache --
  * only runs on an explicit "Get insight" / "Refresh insight" click (see components/InsightCard.jsx). Never called
  * automatically on page load. `language` in the response is the language of the text

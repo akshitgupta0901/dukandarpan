@@ -7,7 +7,7 @@ export const maxDuration = 30;
 
 /**
  * POST /api/businesses/:id/check
- * Runs one live rank check for the business's query (1 SerpApi credit) -- the
+ * Runs one live rank check for the business's query (1 search credit) -- the
  * "Run check now" button. No secret is needed or sent from the browser; abuse
  * is bounded by the 1-hour per-business cooldown (see lib/check-business.mjs).
  * Not the same as /api/run-now, which checks every query and needs CRON_SECRET.
