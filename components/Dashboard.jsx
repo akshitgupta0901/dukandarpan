@@ -7,6 +7,7 @@ import CompetitorPanel from "./CompetitorPanel";
 import AddQueryForm from "./AddQueryForm";
 import AlertsPanel from "./AlertsPanel";
 import InsightCard from "./InsightCard";
+import GeoGridCard from "./GeoGridCard";
 import RunCheckButton from "./RunCheckButton";
 import DemoBadge from "./DemoBadge";
 import ShareOfVoice from "./ShareOfVoice";
@@ -287,6 +288,12 @@ export default function Dashboard() {
       {selectedBusiness && (
         <div style={{ marginTop: 16 }}>
           <InsightCard businessId={selectedBusiness.id} onInsightChange={setInsightText} />
+        </div>
+      )}
+
+      {selectedBusiness && (
+        <div style={{ marginTop: 16 }}>
+          <GeoGridCard key={selectedBusiness.id} business={selectedBusiness} />
         </div>
       )}
 

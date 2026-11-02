@@ -18,6 +18,8 @@
  */
 import { sql } from "../lib/db.mjs";
 import { generateDemoData, deriveDemoAlerts, HERO_NAME } from "../lib/demo-data.mjs";
+import { generateDemoGeoScan } from "../lib/demo-geo-scan.mjs";
+import { summarizeGrid, describeSummary } from "../lib/geo-grid.mjs";
 import { DEMO_CATEGORY } from "../lib/demo.mjs";
 
 const args = new Set(process.argv.slice(2));
@@ -30,6 +32,14 @@ function chunk(items, size) {
   const out = [];
   for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
   return out;
+}
+
+function demoScanFor(data) {
+  return generateDemoGeoScan({
+    center: { lat: data.query.lat, lng: data.query.lng },
+    listings: data.days[data.days.length - 1].payload.local_results,
+    heroName: HERO_NAME,
+  });
 }
 
 function summarize(data, alerts) {
@@ -48,6 +58,8 @@ function summarize(data, alerts) {
         `organic rank on ${s.filter((x) => x.organicPosition).length} of ${s.length} day(s)`
     );
   }
+  const scan = demoScanFor(data);
+  lines.push(`Local grid: ${scan.size} x ${scan.size} demo scan for ${HERO_NAME}. ${describeSummary(summarizeGrid(scan.points))}`);
   lines.push(`Alerts: ${alerts.length}`);
   for (const a of alerts) lines.push(`  day ${a.dayIndex}: ${a.businessName} ${a.message}`);
   return lines.join("\n");
@@ -154,6 +166,28 @@ async function main() {
         `
       )
     );
+  }
+
+  // The demo geo-grid scan for the hero (needs migration 0013). Not fatal: without it the Local grid card just has no scan.
+  try {
+    const scan = demoScanFor(data);
+    const lastDay = data.days[data.days.length - 1];
+    const [scanRow] = await sql`
+      INSERT INTO geo_scans (query_id, business_id, center_lat, center_lng, grid_size, radius_m, is_demo, created_at)
+      VALUES (${query.id}, ${businessIds[HERO_NAME]}, ${scan.center.lat}, ${scan.center.lng}, ${scan.size}, ${scan.radiusM}, true, ${lastDay.checkedAt}::timestamptz)
+      RETURNING id
+    `;
+    await sql.transaction(
+      scan.points.map(
+        (p) => sql`
+          INSERT INTO geo_scan_points (scan_id, row_idx, col_idx, lat, lng, position, found, failed, top_json)
+          VALUES (${scanRow.id}, ${p.row}, ${p.col}, ${p.lat}, ${p.lng}, ${p.position}, ${p.found}, ${p.failed}, ${JSON.stringify(p.top)}::jsonb)
+        `
+      )
+    );
+    console.log(`Stored a ${scan.size} x ${scan.size} demo geo-grid scan for ${HERO_NAME}.`);
+  } catch (err) {
+    console.warn(`Could not store the demo geo-grid scan (${err.message}). Run npm run db:migrate, then seed again.`);
   }
 
   // Pre-fill the recommendation card. A failure here is not fatal: the card still has its button.

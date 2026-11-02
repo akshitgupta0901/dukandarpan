@@ -1078,20 +1078,26 @@ a.btn {
 }
 
 /* light mode */
-.rank-badge-gold    { background: #fff1bf; color: #5f4300; border-color: #c99a00; }
-.rank-badge-green   { background: #daf2de; color: #0a5519; border-color: #6fbf80; }
-.rank-badge-amber   { background: #ffe8c8; color: #7d3f00; border-color: #ec9d45; }
-.rank-badge-neutral { background: #ebeae5; color: #3b3a37; border-color: #b9b8b0; }
-.rank-badge-crimson { background: #fbe4e4; color: #8a1c1c; border-color: #dc9a9a; }
-.rank-badge-muted   { background: transparent; color: #625f5a; border-color: #c9c8c0; border-style: dashed; font-weight: 500; }
+.rank-badge-gold, .geo-cell-gold { background: #fff1bf; color: #5f4300; border-color: #c99a00; }
+.rank-badge-green, .geo-cell-green { background: #daf2de; color: #0a5519; border-color: #6fbf80; }
+.rank-badge-amber, .geo-cell-amber { background: #ffe8c8; color: #7d3f00; border-color: #ec9d45; }
+.rank-badge-neutral, .geo-cell-neutral { background: #ebeae5; color: #3b3a37; border-color: #b9b8b0; }
+.rank-badge-crimson, .geo-cell-crimson { background: #fbe4e4; color: #8a1c1c; border-color: #dc9a9a; }
+.rank-badge-muted, .geo-cell-muted { background: transparent; color: #625f5a; border-color: #c9c8c0; border-style: dashed; font-weight: 500; }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .rank-badge-gold    { background: #352b07; color: #ffd966; border-color: #8a6b00; }
-  :root:not([data-theme="light"]) .rank-badge-green   { background: #0e3017; color: #86e39f; border-color: #2f7a42; }
-  :root:not([data-theme="light"]) .rank-badge-amber   { background: #37220e; color: #ffbb77; border-color: #8a5a20; }
-  :root:not([data-theme="light"]) .rank-badge-neutral { background: #272725; color: #dad9d1; border-color: #4b4b47; }
-  :root:not([data-theme="light"]) .rank-badge-crimson { background: #381515; color: #ffa3a3; border-color: #7c3434; }
-  :root:not([data-theme="light"]) .rank-badge-muted   { background: transparent; color: #a9a8a0; border-color: #4b4b47; }
+  :root:not([data-theme="light"]) .rank-badge-gold,
+  :root:not([data-theme="light"]) .geo-cell-gold { background: #352b07; color: #ffd966; border-color: #8a6b00; }
+  :root:not([data-theme="light"]) .rank-badge-green,
+  :root:not([data-theme="light"]) .geo-cell-green { background: #0e3017; color: #86e39f; border-color: #2f7a42; }
+  :root:not([data-theme="light"]) .rank-badge-amber,
+  :root:not([data-theme="light"]) .geo-cell-amber { background: #37220e; color: #ffbb77; border-color: #8a5a20; }
+  :root:not([data-theme="light"]) .rank-badge-neutral,
+  :root:not([data-theme="light"]) .geo-cell-neutral { background: #272725; color: #dad9d1; border-color: #4b4b47; }
+  :root:not([data-theme="light"]) .rank-badge-crimson,
+  :root:not([data-theme="light"]) .geo-cell-crimson { background: #381515; color: #ffa3a3; border-color: #7c3434; }
+  :root:not([data-theme="light"]) .rank-badge-muted,
+  :root:not([data-theme="light"]) .geo-cell-muted { background: transparent; color: #a9a8a0; border-color: #4b4b47; }
 }
 
 /* On phones the longer badge labels ("Not in top 20", "Not ranking organically") must be able to wrap,
@@ -1313,4 +1319,177 @@ a.btn {
   font-size: 13px;
   color: var(--text-secondary);
   line-height: 1.5;
+}
+
+/* --- Local grid (components/GeoGridCard.jsx). Cell colours are the rank-badge tones above. --- */
+
+.geo-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 760px) {
+  .geo-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.geo-caption {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin: 0 0 8px;
+}
+
+.geo-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--geo-size, 5), minmax(0, 1fr));
+  gap: 4px;
+}
+
+.geo-cell {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.geo-cell:hover {
+  transform: scale(1.06);
+}
+
+.geo-cell:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 2px;
+}
+
+.geo-cell[aria-pressed="true"] {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .geo-cell {
+    transition: none;
+  }
+  .geo-cell:hover {
+    transform: none;
+  }
+}
+
+.geo-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.geo-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.geo-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 3px;
+}
+
+.geo-cell.geo-cell-muted,
+.geo-swatch.geo-cell-muted {
+  border-style: dashed;
+}
+
+.geo-summary {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+
+.geo-detail-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 16px 0 2px;
+}
+
+.geo-detail-text {
+  font-size: 13px;
+  margin: 6px 0 10px;
+}
+
+.geo-listings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.geo-listings li {
+  display: flex;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.geo-listing-pos {
+  min-width: 28px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.geo-listing-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.geo-listing-you {
+  font-weight: 600;
+}
+
+.geo-you {
+  color: var(--series-1);
+}
+
+.geo-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.geo-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.geo-controls-note,
+.geo-demo-note {
+  margin: 10px 0 0;
 }

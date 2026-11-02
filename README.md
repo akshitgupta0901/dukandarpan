@@ -29,6 +29,7 @@ It tracks a set of businesses against real Google Maps (and regular Google) resu
   already stored, so the same data always gives the same text, with no external service involved.
   Available in English and Hinglish (Roman script). It sits beside a benchmark (rating, reviews, price level) and a
   listing-health checklist. When there is nothing to compare, it falls back to built-in rule-based advice.
+- **Local grid.** Your rank from a 3 x 3, 5 x 5 or 7 x 7 grid of points around the tracked area, as a heatmap you can click through: where you are strong, where you fade, and who ranks above you at each point. A scan costs one search credit per point, needs a confirmed cost, and is limited to one per business per day.
 - **Any country and language.** Each tracked query has its own country and result language (India and English by default).
 - **Run check now.** A button that checks the selected business immediately (with a 1-hour cooldown per business).
 - **Share on WhatsApp.** A one-tap summary (rank, change, top competitor, advice) as a `wa.me` link, no backend.
@@ -94,6 +95,8 @@ another, write an adapter in `lib/providers/` and register it in `index.mjs`.
 | "Run check now" | **2** (map + regular results), or **1** if the query was added with coordinates instead of a place name |
 | `/api/run-now` (needs `CRON_SECRET`) | up to 2 for **every** query |
 | Competitor panel, review growth, overtake alerts, benchmark, share of voice, WhatsApp text | 0 (stored data) |
+| Local grid scan (confirmed in the app) | **9, 25 or 49**: one map search per grid point (3 x 3, 5 x 5 or 7 x 7), once per business per 24 hours |
+| Viewing a stored local grid scan | 0 |
 | Competitor teardown card | 0 (written from stored results by plain code; cached 24 hours, regenerated on a click) |
 | Demo-mode data | 0 (demo queries are never searched) |
 
@@ -144,7 +147,7 @@ data and analysis.** It runs without Telegram too: alerts still appear on the da
 A fresh database has no history, which makes a dashboard look empty. Demo mode fills a **"demo cafe"** category with
 30 days of generated, clearly fictional data: a hero business ("Brew & Bloom Cafe") that climbs from about #12 to #3
 but has far fewer reviews than the top three, no website and an unclaimed listing; two more tracked businesses; 19
-fictional competitors; rank-drop, fell-out and overtake alerts; review growth; Share of Voice; and a pre-filled
+fictional competitors; rank-drop, fell-out and overtake alerts; review growth; Share of Voice; a 5 x 5 local grid scan; and a pre-filled
 competitor teardown. The dashboard opens on the Demo tab, and everything generated is labeled "Demo data".
 
 ```bash
@@ -171,6 +174,8 @@ npm run db:unseed-demo                   # remove the demo data (real data is ne
 - "Run check now" (`POST /api/businesses/:id/check`) needs no secret in the browser: a business can't be re-checked
   within an hour, only one check per query runs at a time, and demo data is refused.
 - The competitor teardown is cached for 24 hours and only regenerated on an explicit click.
+- A local grid scan (`POST /api/businesses/:id/geo-scan`) only runs when the request confirms its exact cost, at most once per
+  business per 24 hours, and never for demo data.
 - Adding queries (`POST /api/queries`) has no login, by choice. Each query that is added is searched by the daily cron
   (1 credit a day), so that is where the monthly credit budget goes.
 
