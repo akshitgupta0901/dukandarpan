@@ -1,4 +1,8 @@
+import "@fontsource-variable/newsreader/wght.css";
+import "@fontsource-variable/newsreader/wght-italic.css";
 import "./globals.css";
+import { THEME_INIT_SCRIPT } from "../lib/theme.mjs";
+import ThemeSync from "../components/ThemeSync";
 
 export const metadata = {
   title: "DukanDarpan",
@@ -7,8 +11,13 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    // suppressHydrationWarning: the inline script below sets data-theme before React hydrates.
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body>
+        <ThemeSync />
         {children}
         <footer className="site-footer">
           Search data via{" "}

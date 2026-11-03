@@ -1,0 +1,949 @@
+/* Landing page (app/page.js). Warm paper and ink, a serif display face, one clay accent. Uses the theme tokens from globals.css. */
+
+.lp {
+  --lp-floor: #ebe6d8;
+  --lp-floor-line: #fbf9f4;
+  --lp-room-a: #fdfaf3;
+  --lp-room-b: #e6e0d1;
+  --lp-glow: rgba(217, 119, 87, 0);
+  --lp-grain: 0.045;
+  overflow-x: clip;
+}
+
+:root[data-theme="dark"] .lp {
+  --lp-floor: #1d1c1a;
+  --lp-floor-line: #2f2d29;
+  --lp-room-a: #3a342d;
+  --lp-room-b: #1b1a18;
+  --lp-glow: rgba(217, 119, 87, 0.13);
+  --lp-grain: 0.07;
+}
+
+/* film grain over the whole page: a fixed, tiled noise texture, too fine to notice until it is gone */
+.lp::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: var(--lp-grain);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 1.2 -0.2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+.lp-container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* --- header --- */
+
+.lp-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: color-mix(in srgb, var(--page) 84%, transparent);
+  border-bottom: 1px solid var(--border);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .lp-header {
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    backdrop-filter: blur(14px) saturate(1.2);
+  }
+}
+
+.lp-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--clay) 40%, transparent), var(--clay));
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+
+.lp-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 12px 20px;
+}
+
+.lp-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: inherit;
+  text-decoration: none;
+}
+
+.lp-nav {
+  display: flex;
+  gap: 28px;
+  font-size: 14px;
+}
+
+.lp-nav a {
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.lp-nav a:hover {
+  color: var(--text-primary);
+}
+
+.lp-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 760px) {
+  .lp-nav {
+    display: none;
+  }
+}
+
+/* --- buttons --- */
+
+.lp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 22px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.lp-btn-sm {
+  padding: 8px 14px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.lp-cta-short {
+  display: none;
+}
+
+.lp-btn-primary {
+  background: var(--text-primary);
+  color: var(--page);
+}
+
+.lp-btn-primary:hover {
+  transform: translateY(-1px);
+}
+
+.lp-magnetic {
+  display: inline-flex;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* a band of light that sweeps across the main button on hover */
+.lp-btn-shine {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 12px 28px -16px color-mix(in srgb, var(--text-primary) 60%, transparent);
+}
+
+.lp-btn-shine::after {
+  content: "";
+  position: absolute;
+  inset: -40% auto -40% -60%;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: translateX(0) skewX(-18deg);
+  transition: transform 0.75s ease;
+  pointer-events: none;
+}
+
+.lp-btn-shine:hover::after {
+  transform: translateX(420%) skewX(-18deg);
+}
+
+.lp-arrow {
+  display: inline-block;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lp-btn:hover .lp-arrow {
+  transform: translateX(4px);
+}
+
+.lp-btn-ghost {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+  background: transparent;
+}
+
+.lp-btn-ghost:hover {
+  border-color: var(--text-primary);
+}
+
+.lp-btn:focus-visible {
+  outline: 2px solid var(--clay);
+  outline-offset: 3px;
+}
+
+@media (max-width: 520px) {
+  .lp-cta-long {
+    display: none;
+  }
+  .lp-cta-short {
+    display: inline;
+  }
+  .lp-header-inner,
+  .lp-header-actions {
+    gap: 8px;
+  }
+  .lp-brand {
+    font-size: 18px;
+    gap: 7px;
+  }
+  .lp-btn-sm {
+    padding: 7px 11px;
+  }
+  .lp-header .theme-toggle-btn {
+    width: 26px;
+  }
+}
+
+/* --- hero --- */
+
+.lp-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 32px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 64px 20px 72px;
+}
+
+.lp-hero::before {
+  content: "";
+  position: absolute;
+  inset: -60px -10% auto -10%;
+  height: 620px;
+  background: radial-gradient(560px 380px at 74% 42%, var(--lp-glow), transparent 70%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.lp-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 26px;
+  padding: 6px 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.lp-eyebrow::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--clay);
+}
+
+.lp-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(48px, 7.2vw, 92px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.lp-title-accent {
+  position: relative;
+  display: inline-block;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--clay);
+}
+
+/* the headline rises in, word by word, out of a soft blur */
+.lp-word {
+  display: inline-block;
+  white-space: pre;
+  animation: lp-word-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(0.08s + var(--i, 0) * 0.075s);
+}
+
+@keyframes lp-word-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em) rotate(2deg);
+    filter: blur(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+/* a hand-drawn clay stroke under "your shop" */
+.lp-swash {
+  position: absolute;
+  left: 0;
+  right: 0.12em;
+  bottom: -0.1em;
+  width: calc(100% - 0.12em);
+  height: 0.2em;
+  overflow: visible;
+}
+
+.lp-swash path {
+  fill: none;
+  stroke: var(--clay);
+  stroke-width: 3;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0.75;
+  animation: lp-swash 1.1s cubic-bezier(0.65, 0, 0.35, 1) 0.75s forwards;
+}
+
+@keyframes lp-swash {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.lp-hero-hint {
+  position: absolute;
+  left: 50%;
+  bottom: -26px;
+  margin: 0;
+  transform: translateX(-50%);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  opacity: 0;
+  animation: lp-fade-in 1s ease 2.6s forwards;
+}
+
+@keyframes lp-fade-in {
+  to {
+    opacity: 0.8;
+  }
+}
+
+.lp-lede {
+  max-width: 28em;
+  margin: 26px 0 0;
+  font-size: clamp(17px, 2vw, 20px);
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.lp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.lp-actions-center {
+  justify-content: center;
+}
+
+.lp-fineprint {
+  margin: 18px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.lp-hero-visual {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  aspect-ratio: 520 / 560;
+  justify-self: center;
+}
+
+.lp-hero-art,
+.lp-hero-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+/* The 3D scene is larger than its box and fades out at the edges, so it sits in the page instead of in a frame. */
+.lp-hero-canvas {
+  inset: -12% -20% -10% -12%;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 66%, transparent 100%);
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 66%, transparent 100%);
+}
+
+.lp-hero-art {
+  transition: opacity 0.7s ease;
+}
+
+.lp-hero-art.is-hidden {
+  opacity: 0;
+}
+
+.lp-hero-canvas {
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+
+.lp-hero-canvas.is-ready {
+  opacity: 1;
+}
+
+.lp-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+@keyframes lp-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.lp-art-float {
+  animation: lp-float 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-art-float,
+  .lp-word,
+  .lp-marquee-track {
+    animation: none;
+  }
+  .lp-swash path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .lp-hero-art,
+  .lp-hero-canvas,
+  .lp-btn,
+  .lp-spot,
+  .lp-magnetic,
+  .lp-btn-shine::after,
+  .lp-arrow {
+    transition: none;
+  }
+  .lp-spot,
+  .lp-spot:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .lp-hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 36px;
+    gap: 24px;
+  }
+  .lp-hero-visual {
+    max-width: 380px;
+  }
+}
+
+/* --- sections --- */
+
+.lp-section {
+  padding: 88px 0;
+}
+
+.lp-kicker {
+  margin: 0 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--clay-strong);
+}
+
+.lp-h2 {
+  margin: 0;
+  max-width: 17em;
+  font-family: var(--font-display);
+  font-size: clamp(34px, 5vw, 58px);
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.lp-h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.lp-body {
+  margin: 22px 0 0;
+  max-width: 38em;
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.lp-body-sm {
+  margin: 10px 0 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.lp-questions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 32px;
+}
+
+.lp-question {
+  padding: 10px 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-style: italic;
+}
+
+.lp-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin: 44px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-step,
+.lp-feature {
+  padding: 26px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+}
+
+.lp-step-n {
+  display: block;
+  margin-bottom: 28px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  color: var(--clay-strong);
+}
+
+.lp-features {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 44px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-card-cell {
+  display: flex;
+}
+
+/* cards that light up and tilt under the cursor (SpotlightList in components/landing/Effects.jsx) */
+.lp-spot {
+  position: relative;
+  flex: 1;
+  isolation: isolate;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--lift, 0px));
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.lp-spot::before,
+.lp-spot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+/* the glow inside the card */
+.lp-spot::before {
+  z-index: -1;
+  background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--clay) 13%, transparent), transparent 65%);
+}
+
+/* the glow on the border */
+.lp-spot::after {
+  padding: 1px;
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--clay) 75%, transparent), transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+.lp-spot:hover {
+  --lift: -4px;
+  border-color: var(--border-strong);
+  box-shadow: 0 18px 40px -24px rgba(20, 16, 12, 0.35);
+}
+
+.lp-spot:hover::before,
+.lp-spot:hover::after {
+  opacity: 1;
+}
+
+.lp-spot:hover .lp-icon {
+  color: var(--clay-strong);
+  transform: translateY(-2px) rotate(-4deg);
+}
+
+.lp-icon {
+  transition: color 0.25s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lp-icon {
+  display: block;
+  margin-bottom: 22px;
+  color: var(--text-primary);
+}
+
+@media (max-width: 980px) {
+  .lp-features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .lp-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lp-section {
+    padding: 60px 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .lp-features {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+:root[data-theme="dark"] .lp-step,
+:root[data-theme="dark"] .lp-feature {
+  background: rgba(30, 29, 27, 0.66);
+  border-color: rgba(250, 249, 245, 0.12);
+}
+
+/* --- demo strip --- */
+
+.lp-demo-lede {
+  margin-top: 16px;
+}
+
+.lp-demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 20px;
+  margin-top: 40px;
+}
+
+@media (max-width: 860px) {
+  .lp-demo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.lp-demo-card {
+  padding: 26px;
+  border-radius: 20px;
+}
+
+/* globals.css puts a top margin between stacked cards; side by side, they must line up. */
+.lp-demo > .card.lp-demo-card {
+  margin-top: 0;
+}
+
+.lp-demo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.lp-demo-sub {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.lp-demo-foot {
+  margin-top: 16px;
+}
+
+.lp-demo-rank {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 14px;
+  margin: 22px 0 8px;
+}
+
+.lp-bignum {
+  font-family: var(--font-display);
+  font-size: 56px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.lp-demo-gain {
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+
+.lp-demo-gain strong {
+  color: var(--clay-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.lp-spark {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 10px;
+  overflow: visible;
+}
+
+.lp-spark-label {
+  fill: var(--text-secondary);
+  font-size: 9px;
+}
+
+.lp-spark-grid {
+  stroke: var(--gridline);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.lp-spark-line {
+  stroke: var(--clay);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lp-spark-dot {
+  fill: var(--clay);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.lp-demo-axis {
+  display: flex;
+  justify-content: space-between;
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.lp-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--geo-size, 5), minmax(0, 1fr));
+  gap: 6px;
+  max-width: 380px;
+  margin-top: 18px;
+}
+
+.lp-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.lp-cell-top {
+  background: var(--clay);
+  color: #141413;
+}
+
+.lp-cell-mid {
+  background: color-mix(in srgb, var(--clay) 42%, transparent);
+}
+
+.lp-cell-low {
+  background: color-mix(in srgb, var(--clay) 15%, transparent);
+}
+
+.lp-cell-none {
+  border: 1px dashed var(--border-strong);
+  color: var(--text-secondary);
+}
+
+/* --- final call to action --- */
+
+.lp-final-card {
+  padding: 64px 24px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--surface);
+  text-align: center;
+}
+
+.lp-final-card .lp-h2,
+.lp-final-card .lp-body {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+:root[data-theme="dark"] .lp-final-card {
+  background: radial-gradient(520px 240px at 50% 0%, rgba(217, 119, 87, 0.16), transparent 70%), rgba(30, 29, 27, 0.66);
+  border-color: rgba(250, 249, 245, 0.14);
+}
+
+/* --- search marquee --- */
+
+.lp-marquee {
+  padding: 8px 0 24px;
+}
+
+.lp-marquee-label {
+  margin: 0 0 16px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.lp-marquee-viewport {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+.lp-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: lp-marquee 60s linear infinite;
+}
+
+.lp-marquee-viewport:hover .lp-marquee-track {
+  animation-play-state: paused;
+}
+
+.lp-marquee-row {
+  display: flex;
+  gap: 12px;
+  padding-right: 12px;
+}
+
+.lp-marquee-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-style: italic;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+
+.lp-marquee-item svg {
+  color: var(--clay);
+}
+
+:root[data-theme="dark"] .lp-marquee-item {
+  background: rgba(30, 29, 27, 0.66);
+}
+
+@keyframes lp-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* --- a slowly turning clay light around the final card's border --- */
+
+@property --lp-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.lp-glow-border {
+  position: relative;
+  isolation: isolate;
+}
+
+.lp-glow-border::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  padding: 1px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--lp-angle), transparent 0 62%, color-mix(in srgb, var(--clay) 85%, transparent) 76%, transparent 90%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: lp-turn 7s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes lp-turn {
+  to {
+    --lp-angle: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-glow-border::before {
+    animation: none;
+  }
+}

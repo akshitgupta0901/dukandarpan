@@ -1,0 +1,57 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { LazyMotion, MotionConfig, domAnimation, m } from "framer-motion";
+
+/**
+ * Motion helpers for the landing page. LazyMotion + the small "m" components keep the animation code light.
+ * MotionConfig reducedMotion="user" switches off movement for visitors who ask for reduced motion, without
+ * changing the first render, so the server and browser markup always match.
+ */
+export function MotionRoot({ children }) {
+  return (
+    <LazyMotion features={domAnimation} strict>
+      <MotionConfig reducedMotion="user">{children}</MotionConfig>
+    </LazyMotion>
+  );
+}
+
+/**
+ * Whether the visitor prefers reduced motion. It is false on the server and on the first browser render
+ * (so the markup matches), and corrects itself right after, before any scroll-triggered animation starts.
+ */
+export function usePrefersReducedMotion() {
+  const [reduce, setReduce] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduce(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return reduce;
+}
+
+const TAGS = { div: m.div, section: m.section, h1: m.h1, h2: m.h2, p: m.p, li: m.li, article: m.article };
+
+/** Fades and slides its content in the first time it scrolls into view. */
+export function Reveal({ as = "div", children, delay = 0, y = 22, blur = as === "h2", className, ...rest }) {
+  const Tag = TAGS[as] ?? m.div;
+  // Headings also come into focus, from a soft blur.
+  const from = blur ? { opacity: 0, y, filter: "blur(10px)" } : { opacity: 0, y };
+  const to = blur ? { opacity: 1, y: 0, filter: "blur(0px)" } : { opacity: 1, y: 0 };
+  return (
+    <Tag
+      className={className}
+      initial={from}
+      whileInView={to}
+      viewport={{ once: true, margin: "-60px" }}
+      transition={{ duration: 0.65, delay, ease: [0.22, 1, 0.36, 1] }}
+      {...rest}
+    >
+      {children}
+    </Tag>
+  );
+}
+
+export { m };

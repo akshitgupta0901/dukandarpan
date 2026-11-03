@@ -170,6 +170,7 @@ export default function GeoGridCard({ business }) {
                       else cellRefs.current.delete(`${p.row}:${p.col}`);
                     }}
                     className={`geo-cell geo-cell-${cell.tone}`}
+                    style={{ "--d": Math.hypot(p.row - (scan.gridSize - 1) / 2, p.col - (scan.gridSize - 1) / 2).toFixed(2) }}
                     aria-pressed={isSelected}
                     aria-label={cellAriaLabel(p, scan.gridSize)}
                     tabIndex={isSelected ? 0 : -1}

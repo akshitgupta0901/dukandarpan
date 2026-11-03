@@ -1,42 +1,34 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { chartPoints, describeCheck } from "../lib/history-top.mjs";
+import { useResolvedTheme } from "./useResolvedTheme";
 
 // Chart chrome, from the dataviz skill's reference palette (references/palette.md).
 // Read at runtime rather than via CSS var() on SVG attributes, which doesn't
 // resolve reliably across browsers/exports -- so this is the one place light
 // vs dark is picked in JS instead of CSS.
 const LIGHT = {
-  surface: "#fcfcfb",
-  gridline: "#e1e0d9",
+  surface: "#fffefb",
+  gridline: "#e8e6dc",
   muted: "#898781",
-  textPrimary: "#0b0b0b",
+  textPrimary: "#141413",
   series1: "#2a78d6",
   rival: "#8a8982", // the faded dashed "top-ranked business" line
   highlight: "#c2410c", // ring marking the check an alert came from
 };
 const DARK = {
-  surface: "#1a1a19",
-  gridline: "#2c2c2a",
+  surface: "#1e1d1b",
+  gridline: "#2d2c29",
   muted: "#898781",
-  textPrimary: "#ffffff",
+  textPrimary: "#faf9f5",
   series1: "#3987e5",
   rival: "#8f8e86",
   highlight: "#fb923c",
 };
 
 function useThemeColors() {
-  const [colors, setColors] = useState(LIGHT);
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const apply = () => setColors(mq.matches ? DARK : LIGHT);
-    apply();
-    mq.addEventListener("change", apply);
-    return () => mq.removeEventListener("change", apply);
-  }, []);
-  return colors;
+  return useResolvedTheme() === "dark" ? DARK : LIGHT;
 }
 
 function formatDate(iso) {

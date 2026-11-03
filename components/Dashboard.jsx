@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import ThemeToggle from "./ThemeToggle";
 import BusinessTable from "./BusinessTable";
 import RankChart from "./RankChart";
 import CompetitorPanel from "./CompetitorPanel";
@@ -213,8 +215,18 @@ export default function Dashboard() {
     <div className="page">
       <div className="page-header">
         <div>
-          <h1 className="page-title">DukanDarpan</h1>
+          <h1 className="page-title">
+            <Link href="/" className="page-title-link">
+              DukanDarpan
+            </Link>
+          </h1>
           <p className="page-subtitle">See where your shop shows up on Google Maps</p>
+        </div>
+        <div className="page-header-actions">
+          <Link href="/" className="btn btn-subtle">
+            Home
+          </Link>
+          <ThemeToggle />
         </div>
       </div>
 
