@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { Reveal } from "./Motion";
 import { Magnetic } from "./Effects";
-import HeroVisual from "./HeroVisual";
-import Backdrop from "./Backdrop";
+import HeroPhoto from "./HeroPhoto";
 
 /** The headline rises in word by word (pure CSS, so it works before any script runs; see .lp-word in landing.css). */
 function Words({ text, start = 0, className }) {
@@ -14,10 +13,20 @@ function Words({ text, start = 0, className }) {
   ));
 }
 
-export default function Hero() {
+export default function Hero({ demo }) {
   return (
     <section className="lp-hero" aria-labelledby="lp-title">
-      <Backdrop />
+      <HeroPhoto
+        card={
+          demo && {
+            businessName: demo.businessName,
+            queryText: demo.queryText,
+            currentRank: demo.currentRank,
+            placesGained: demo.placesGained,
+            days: demo.days,
+          }
+        }
+      />
       <div className="lp-hero-copy">
         <Reveal as="p" className="lp-eyebrow" y={10}>
           Local search rank tracking for small businesses
@@ -54,7 +63,6 @@ export default function Hero() {
           No sign-up needed. The Demo tab opens a sample cafe with 30 days of history.
         </Reveal>
       </div>
-      <HeroVisual />
     </section>
   );
 }

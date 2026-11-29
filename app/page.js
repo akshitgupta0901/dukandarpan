@@ -18,7 +18,7 @@ export default function Home() {
       <SiteHeader />
       <MotionRoot>
         <main>
-          <Hero />
+          <Hero demo={demo} />
           <SearchMarquee />
           <ProblemSection />
           <HowItWorks />

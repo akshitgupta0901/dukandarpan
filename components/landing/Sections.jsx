@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Reveal } from "./Motion";
 import { Magnetic, SpotlightList } from "./Effects";
 import Backdrop from "./Backdrop";
+import LivePhoto from "./LivePhoto";
 
 function Icon({ children }) {
   return (
@@ -115,20 +116,33 @@ export function FinalCta() {
       <div className="lp-container">
         <Reveal className="lp-final-card lp-glow-border">
           <Backdrop variant="card" />
-          <h2 className="lp-h2" id="lp-final">
-            Ready to see your shop in the mirror?
-          </h2>
-          <p className="lp-body">Open the dashboard and look at the sample cafe, or add your own search and track your first shop.</p>
-          <div className="lp-actions lp-actions-center">
-            <Magnetic>
-              <Link href="/dashboard" className="lp-btn lp-btn-primary lp-btn-shine">
-                Open the dashboard
-                <span aria-hidden="true" className="lp-arrow">
-                  →
-                </span>
-              </Link>
-            </Magnetic>
+          <div className="lp-final-copy">
+            <h2 className="lp-h2" id="lp-final">
+              Ready to see your shop in the <em className="lp-title-accent">mirror</em>?
+            </h2>
+            <p className="lp-body">Open the dashboard and look at the sample cafe, or add your own search and track your first shop.</p>
+            <div className="lp-actions">
+              <Magnetic>
+                <Link href="/dashboard" className="lp-btn lp-btn-primary lp-btn-shine">
+                  Open the dashboard
+                  <span aria-hidden="true" className="lp-arrow">
+                    →
+                  </span>
+                </Link>
+              </Magnetic>
+            </div>
           </div>
+          <LivePhoto
+            className="lp-final-photo"
+            src="/img/grid-iso-1200.webp"
+            srcSet="/img/grid-iso-600.webp 600w, /img/grid-iso-1200.webp 1200w"
+            sizes="(max-width: 860px) 90vw, 480px"
+            alt="A model of a local grid: square pillars on a plate, tallest in the middle, with an orange pin marked number one above"
+            depth="/img/grid-iso-depth.webp"
+            size={[1200, 896]}
+            anchor={[0.5, 0.45]}
+            strength={0.045}
+          />
         </Reveal>
       </div>
     </section>
