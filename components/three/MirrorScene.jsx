@@ -13,7 +13,6 @@ import {
   DoubleSide,
   Euler,
   ExtrudeGeometry,
-  LatheGeometry,
   MathUtils,
   Mesh,
   MeshBasicMaterial,
@@ -32,6 +31,7 @@ import {
   Vector4,
 } from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
+import { teardropGeometry } from "./pinGeometry";
 
 /**
  * The landing page's 3D hero: a tall arched mirror ("darpan") floating over a softly drawn street map, with
@@ -678,17 +678,6 @@ function Mirror({ theme, world }) {
 }
 
 /* ------------------------------------------------------------------- pins */
-
-/** A smooth teardrop, point down, as a surface of revolution. Its tip is at y = 0. */
-function teardropGeometry(radius = 0.2, height = 0.38, steps = 64) {
-  const profile = [];
-  for (let i = 0; i <= steps; i++) {
-    const t = (i / steps) * Math.PI;
-    const x = radius * 1.2 * Math.sin(t) * Math.pow(Math.sin(t / 2), 1.5);
-    profile.push(new Vector2(Math.max(x, 0.0001), height - height * Math.cos(t)));
-  }
-  return new LatheGeometry(profile, 72);
-}
 
 function shadowTexture() {
   const [canvas, ctx] = makeCanvas(256);

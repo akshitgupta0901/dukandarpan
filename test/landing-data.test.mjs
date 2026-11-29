@@ -45,6 +45,9 @@ describe("buildLandingDemo", () => {
     assert.ok(demo.grid.summary.top3 > 0 && demo.grid.summary.notRanked >= 1);
     assert.ok(demo.spark.d.startsWith("M"));
     for (const c of demo.grid.cells) assert.ok(["gold", "green", "amber", "neutral", "crimson", "muted"].includes(c.tone));
+    // enough for the 3D terrain (lib/geo-terrain.mjs) to size each pillar
+    for (const c of demo.grid.cells) assert.equal(typeof c.found, "boolean");
+    assert.ok(demo.grid.cells.some((c) => c.found && Number.isInteger(c.position)));
   });
 
   test("everything is plain data, so a server page can pass it to a client component", () => {

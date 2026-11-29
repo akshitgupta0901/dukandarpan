@@ -1,7 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { Component, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchJson } from "../lib/fetch-json.mjs";
+import { terrainLayout, chooseGeoView, GEO_VIEW_STORAGE_KEY } from "../lib/geo-terrain.mjs";
+import { useResolvedTheme } from "./useResolvedTheme";
+import { webglAvailable } from "./webgl";
 import { gridCredits } from "../lib/geo-grid.mjs";
 import { formatScanWait } from "../lib/scan-wait.mjs";
 import {
@@ -14,6 +18,24 @@ import {
   RADIUS_CHOICES,
 } from "../lib/geo-grid-view.mjs";
 import DemoBadge from "./DemoBadge";
+
+// three.js and the terrain scene are only downloaded when someone opens the 3D view.
+const GeoTerrain = dynamic(() => import("./three/GeoTerrain"), { ssr: false, loading: () => null });
+
+
+/** If the 3D view throws (a graphics driver problem, say), go back to the flat grid instead of breaking the card. */
+class TerrainBoundary extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onError?.();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 const LEGEND = [
   { tone: "gold", text: "#1" },
@@ -46,6 +68,60 @@ export default function GeoGridCard({ business }) {
   const [notice, setNotice] = useState(null);
   const cellRefs = useRef(new Map());
   const focusAfterSelect = useRef(false);
+  // "flat" on the server and the first render, then whatever suits the device (lib/geo-terrain.mjs).
+  const [viewMode, setViewMode] = useState("flat");
+  const [can3d, setCan3d] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(false);
+  const [ready3d, setReady3d] = useState(false);
+  const [inView, setInView] = useState(true);
+  const terrainRef = useRef(null);
+  const theme = useResolvedTheme();
+
+  useEffect(() => {
+    const webgl = webglAvailable();
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let stored = null;
+    try {
+      stored = localStorage.getItem(GEO_VIEW_STORAGE_KEY);
+    } catch {
+      stored = null;
+    }
+    setCan3d(webgl);
+    setReduceMotion(reduce);
+    setViewMode(chooseGeoView({ stored, webgl, reduceMotion: reduce, width: window.innerWidth }));
+  }, []);
+
+  function pickView(mode) {
+    setViewMode(mode);
+    try {
+      localStorage.setItem(GEO_VIEW_STORAGE_KEY, mode);
+    } catch {
+      // storage can be blocked; the choice then lasts for this visit only
+    }
+  }
+
+  // Stop drawing the 3D view while it is scrolled out of sight or the tab is hidden.
+  useEffect(() => {
+    const el = terrainRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return undefined;
+    let visible = true;
+    let onScreen = true;
+    const update = () => setInView(visible && onScreen);
+    const observer = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      update();
+    });
+    observer.observe(el);
+    const onVisibility = () => {
+      visible = document.visibilityState !== "hidden";
+      update();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [viewMode, view]);
 
   const load = useCallback(
     async ({ firstLoad = false } = {}) => {
@@ -120,6 +196,12 @@ export default function GeoGridCard({ business }) {
 
   const scan = view?.scan ?? null;
   const selectedPoint = scan && selected ? scan.points.find((p) => p.row === selected.row && p.col === selected.col) : null;
+  const cells = useMemo(() => (scan ? terrainLayout(scan.points, scan.gridSize) : []), [scan]);
+  const show3d = viewMode === "3d" && can3d;
+
+  useEffect(() => {
+    if (!show3d) setReady3d(false);
+  }, [show3d]);
   const credits = gridCredits(size);
 
   let controlsNote = null;
@@ -149,39 +231,79 @@ export default function GeoGridCard({ business }) {
       {scan && (
         <div className="geo-layout">
           <div className="geo-map">
-            <p className="geo-caption">
-              North is up · {scan.gridSize} × {scan.gridSize} points · {formatRadius(scan.radiusM)} each way from the centre
-            </p>
-            <div
-              className="geo-grid"
-              style={{ "--geo-size": scan.gridSize }}
-              role="group"
-              aria-label="Your rank at each point of the scanned area, north at the top. Use the arrow keys to move between points."
-            >
-              {scan.points.map((p) => {
-                const cell = heatmapCell(p);
-                const isSelected = selected?.row === p.row && selected?.col === p.col;
-                return (
-                  <button
-                    key={`${p.row}:${p.col}`}
-                    type="button"
-                    ref={(el) => {
-                      if (el) cellRefs.current.set(`${p.row}:${p.col}`, el);
-                      else cellRefs.current.delete(`${p.row}:${p.col}`);
-                    }}
-                    className={`geo-cell geo-cell-${cell.tone}`}
-                    style={{ "--d": Math.hypot(p.row - (scan.gridSize - 1) / 2, p.col - (scan.gridSize - 1) / 2).toFixed(2) }}
-                    aria-pressed={isSelected}
-                    aria-label={cellAriaLabel(p, scan.gridSize)}
-                    tabIndex={isSelected ? 0 : -1}
-                    onClick={() => setSelected({ row: p.row, col: p.col })}
-                    onKeyDown={(e) => onCellKeyDown(e, p, scan.gridSize)}
-                  >
-                    {cell.text}
+            <div className="geo-caption-row">
+              <p className="geo-caption">
+                North is {show3d ? "at the back" : "up"} · {scan.gridSize} × {scan.gridSize} points · {formatRadius(scan.radiusM)} each way from the centre
+              </p>
+              {can3d && (
+                <div className="geo-view-toggle" role="group" aria-label="How to show the grid">
+                  <button type="button" aria-pressed={!show3d} onClick={() => pickView("flat")}>
+                    Flat
                   </button>
-                );
-              })}
+                  <button type="button" aria-pressed={show3d} onClick={() => pickView("3d")}>
+                    3D
+                  </button>
+                </div>
+              )}
             </div>
+            {show3d ? (
+              <div
+                ref={terrainRef}
+                className={`geo-3d${ready3d ? " is-ready" : ""}`}
+                role="group"
+                tabIndex={0}
+                aria-label="3D view of your rank at each point, north at the back. Taller pillars mean a better rank. Use the arrow keys to move between points; the selected point is described next to the view."
+                onKeyDown={(e) => selectedPoint && onCellKeyDown(e, selectedPoint, scan.gridSize)}
+              >
+                <TerrainBoundary onError={() => setCan3d(false)}>
+                  <GeoTerrain
+                    cells={cells}
+                    gridSize={scan.gridSize}
+                    selectedKey={selected ? `${selected.row}:${selected.col}` : null}
+                    onSelect={(row, col) => setSelected({ row, col })}
+                    theme={theme}
+                    active={inView}
+                    reduceMotion={reduceMotion}
+                    onReady={() => setReady3d(true)}
+                  />
+                </TerrainBoundary>
+                {!ready3d && <p className="geo-3d-loading">Building the 3D view…</p>}
+                <p className="geo-3d-hint" aria-hidden="true">
+                  Taller means a better rank · drag to turn · click a pillar
+                </p>
+              </div>
+            ) : (
+              <div
+                className="geo-grid"
+                style={{ "--geo-size": scan.gridSize }}
+                role="group"
+                aria-label="Your rank at each point of the scanned area, north at the top. Use the arrow keys to move between points."
+              >
+                {scan.points.map((p) => {
+                  const cell = heatmapCell(p);
+                  const isSelected = selected?.row === p.row && selected?.col === p.col;
+                  return (
+                    <button
+                      key={`${p.row}:${p.col}`}
+                      type="button"
+                      ref={(el) => {
+                        if (el) cellRefs.current.set(`${p.row}:${p.col}`, el);
+                        else cellRefs.current.delete(`${p.row}:${p.col}`);
+                      }}
+                      className={`geo-cell geo-cell-${cell.tone}`}
+                      style={{ "--d": Math.hypot(p.row - (scan.gridSize - 1) / 2, p.col - (scan.gridSize - 1) / 2).toFixed(2) }}
+                      aria-pressed={isSelected}
+                      aria-label={cellAriaLabel(p, scan.gridSize)}
+                      tabIndex={isSelected ? 0 : -1}
+                      onClick={() => setSelected({ row: p.row, col: p.col })}
+                      onKeyDown={(e) => onCellKeyDown(e, p, scan.gridSize)}
+                    >
+                      {cell.text}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <ul className="geo-legend" aria-label="Colour key">
               {LEGEND.map((item) => (
                 <li key={item.tone} className="geo-legend-item">

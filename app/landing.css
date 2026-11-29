@@ -442,6 +442,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .lp-geo-3d,
+  .lp-geo-stage .lp-mini-grid {
+    transition: none;
+  }
   .lp-art-float,
   .lp-word,
   .lp-marquee-track {
@@ -787,6 +791,52 @@
   gap: 6px;
   max-width: 380px;
   margin-top: 18px;
+}
+
+/* the demo's local grid: flat cells first, replaced by the 3D terrain once it is ready (DemoGrid in DemoStrip.jsx) */
+.lp-geo-stage {
+  position: relative;
+  max-width: 380px;
+}
+
+.lp-geo-3d {
+  position: absolute;
+  inset: -14% -12% -10%;
+  cursor: grab;
+  touch-action: pan-y;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.lp-geo-3d:active {
+  cursor: grabbing;
+}
+
+.lp-geo-stage.is-3d .lp-geo-3d {
+  opacity: 1;
+}
+
+.lp-geo-stage .lp-mini-grid {
+  transition: opacity 0.4s ease;
+}
+
+.lp-geo-stage.is-3d .lp-mini-grid {
+  opacity: 0;
+}
+
+.lp-geo-3d .geo-3d-canvas {
+  position: absolute;
+  inset: 0;
+  opacity: 1;
+}
+
+.lp-geo-picked {
+  margin-top: 6px;
+}
+
+.lp-geo-picked strong {
+  color: var(--clay-strong);
+  font-weight: 600;
 }
 
 .lp-cell {

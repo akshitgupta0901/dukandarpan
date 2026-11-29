@@ -1342,6 +1342,109 @@ a.btn {
   margin: 0 0 8px;
 }
 
+/* the Flat / 3D switch and the 3D terrain view (components/three/GeoTerrain.jsx) */
+.geo-caption-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 8px;
+}
+
+.geo-caption-row .geo-caption {
+  margin: 0;
+}
+
+.geo-view-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--page);
+}
+
+.geo-view-toggle button {
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.geo-view-toggle button[aria-pressed="true"] {
+  background: var(--text-primary);
+  color: var(--page);
+}
+
+.geo-view-toggle button:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 1px;
+}
+
+.geo-3d {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: radial-gradient(120% 90% at 50% 20%, var(--surface), var(--page));
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.geo-3d:active {
+  cursor: grabbing;
+}
+
+.geo-3d:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 2px;
+}
+
+.geo-3d-canvas {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.geo-3d.is-ready .geo-3d-canvas {
+  opacity: 1;
+}
+
+.geo-3d-loading,
+.geo-3d-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.geo-3d-loading {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.geo-3d-hint {
+  bottom: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .geo-3d-canvas {
+    transition: none;
+  }
+}
+
 .geo-grid {
   display: grid;
   grid-template-columns: repeat(var(--geo-size, 5), minmax(0, 1fr));
