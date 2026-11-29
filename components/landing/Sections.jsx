@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Reveal } from "./Motion";
 import { Magnetic, SpotlightList } from "./Effects";
+import Backdrop from "./Backdrop";
 
 function Icon({ children }) {
   return (
@@ -113,6 +114,7 @@ export function FinalCta() {
     <section className="lp-section lp-final" aria-labelledby="lp-final">
       <div className="lp-container">
         <Reveal className="lp-final-card lp-glow-border">
+          <Backdrop variant="card" />
           <h2 className="lp-h2" id="lp-final">
             Ready to see your shop in the mirror?
           </h2>

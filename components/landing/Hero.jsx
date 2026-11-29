@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Reveal } from "./Motion";
 import { Magnetic } from "./Effects";
 import HeroVisual from "./HeroVisual";
+import Backdrop from "./Backdrop";
 
 /** The headline rises in word by word (pure CSS, so it works before any script runs; see .lp-word in landing.css). */
 function Words({ text, start = 0, className }) {
@@ -16,6 +17,7 @@ function Words({ text, start = 0, className }) {
 export default function Hero() {
   return (
     <section className="lp-hero" aria-labelledby="lp-title">
+      <Backdrop />
       <div className="lp-hero-copy">
         <Reveal as="p" className="lp-eyebrow" y={10}>
           Local search rank tracking for small businesses

@@ -997,3 +997,161 @@
     animation: none;
   }
 }
+
+/* --- ambient backgrounds drawn in code (components/landing/Backdrop.jsx) --- */
+
+.lp-bd {
+  position: absolute;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* behind the hero: the full width of the page, from under the header, fading out at the bottom */
+.lp-bd-hero {
+  top: -90px;
+  bottom: -40px;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  -webkit-mask-image: linear-gradient(#000 55%, transparent);
+  mask-image: linear-gradient(#000 55%, transparent);
+}
+
+/* inside the final call-to-action card */
+.lp-bd-card {
+  inset: 0;
+  border-radius: inherit;
+}
+
+.lp-bd-day,
+.lp-bd-night {
+  position: absolute;
+  inset: 0;
+}
+
+.lp-bd-night {
+  display: none;
+}
+
+:root[data-theme="dark"] .lp-bd-day {
+  display: none;
+}
+
+:root[data-theme="dark"] .lp-bd-night {
+  display: block;
+}
+
+/* light theme: a warm band of window light, crossed by the blurred shadows of leaves */
+.lp-bd-window {
+  position: absolute;
+  inset: -10%;
+  background:
+    linear-gradient(112deg, transparent 18%, rgba(255, 222, 176, 0.34) 30%, rgba(255, 233, 204, 0.16) 46%, transparent 58%),
+    linear-gradient(112deg, transparent 52%, rgba(255, 226, 186, 0.2) 60%, transparent 70%);
+  animation: lp-bd-window 26s ease-in-out infinite alternate;
+}
+
+.lp-bd-sway {
+  position: absolute;
+  top: -6%;
+  left: -6%;
+  width: min(760px, 62%);
+  color: rgba(74, 54, 34, 0.15);
+  filter: blur(9px);
+  transform-origin: 0 0;
+  animation: lp-bd-sway 11s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+/* a second, farther branch on the right: softer, slower, mirrored */
+.lp-bd-sway-2 {
+  top: -14%;
+  left: auto;
+  right: -10%;
+  width: min(560px, 46%);
+  color: rgba(74, 54, 34, 0.1);
+  filter: blur(14px);
+  transform-origin: 100% 0;
+  animation-duration: 15s;
+  animation-delay: -6s;
+}
+
+.lp-bd-sway-2 .lp-bd-leaves {
+  transform: scaleX(-1);
+}
+
+.lp-bd-leaves {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.lp-bd-card .lp-bd-sway {
+  width: min(520px, 70%);
+  color: rgba(74, 54, 34, 0.1);
+}
+
+@keyframes lp-bd-sway {
+  0% {
+    transform: rotate(-1.6deg) skewX(1deg);
+  }
+  50% {
+    transform: rotate(0.6deg) skewX(-0.5deg) translateY(4px);
+  }
+  100% {
+    transform: rotate(2deg) skewX(-1.2deg);
+  }
+}
+
+@keyframes lp-bd-window {
+  from {
+    transform: translateX(-3%);
+    opacity: 0.85;
+  }
+  to {
+    transform: translateX(3%);
+    opacity: 1;
+  }
+}
+
+/* dark theme: soft out-of-focus lights, like a shop street at dusk */
+.lp-bd-night {
+  opacity: 0.75;
+}
+
+.lp-bd-light {
+  position: absolute;
+  border-radius: 50%;
+  /* the soft edge is in the gradient itself, so no blur or blend effect is needed (much cheaper to draw) */
+  background: radial-gradient(
+    circle closest-side,
+    var(--c) 0 46%,
+    color-mix(in srgb, var(--c) 70%, transparent) 62%,
+    color-mix(in srgb, var(--c) 25%, transparent) 80%,
+    transparent 100%
+  );
+  opacity: var(--a);
+  transform: translate(-50%, -50%);
+  animation: lp-bd-drift var(--dur) ease-in-out var(--delay) infinite alternate;
+  will-change: transform, opacity;
+}
+
+@keyframes lp-bd-drift {
+  from {
+    transform: translate(-50%, -50%) scale(0.92);
+    opacity: calc(var(--a) * 0.6);
+  }
+  to {
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.08);
+    opacity: var(--a);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-bd-window,
+  .lp-bd-sway,
+  .lp-bd-light {
+    animation: none;
+  }
+}
