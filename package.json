@@ -4,7 +4,7 @@
   "private": true,
   "description": "Local search rank tracking for small businesses.",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 3001",
     "build": "next build",
     "start": "next start",
     "test": "node --test test/*.test.mjs",
