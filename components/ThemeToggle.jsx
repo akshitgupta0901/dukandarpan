@@ -27,8 +27,11 @@ export default function ThemeToggle() {
   useEffect(() => {
     const root = document.documentElement;
     setDark(root.getAttribute("data-theme") === "dark");
+    // Another switch on the page (the landing page's mobile menu has its own) can change the theme: keep in step.
+    const observer = new MutationObserver(() => setDark(root.getAttribute("data-theme") === "dark"));
+    observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
     // While nothing has been chosen, follow the device when it switches between light and dark.
-    if (normalizePref(root.getAttribute("data-theme-pref")) !== "system") return undefined;
+    if (normalizePref(root.getAttribute("data-theme-pref")) !== "system") return () => observer.disconnect();
     const query = window.matchMedia("(prefers-color-scheme: dark)");
     const onChange = () => {
       if (root.getAttribute("data-theme-pref") !== "system") return;
@@ -36,7 +39,10 @@ export default function ThemeToggle() {
       setDark(systemDark());
     };
     query.addEventListener("change", onChange);
-    return () => query.removeEventListener("change", onChange);
+    return () => {
+      observer.disconnect();
+      query.removeEventListener("change", onChange);
+    };
   }, []);
 
   function toggle() {

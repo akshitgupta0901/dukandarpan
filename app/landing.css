@@ -109,8 +109,177 @@
 }
 
 @media (max-width: 760px) {
-  .lp-nav {
+  .lp-nav,
+  .lp-header-actions {
     display: none;
+  }
+}
+
+/* --- mobile menu (under 760px; components/landing/MobileMenu.jsx) --- */
+
+.lp-menu-btn {
+  display: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.lp-menu-btn:focus-visible {
+  outline: 2px solid var(--clay);
+  outline-offset: 2px;
+}
+
+.lp-menu-icon {
+  position: relative;
+  display: block;
+  width: 18px;
+  height: 12px;
+}
+
+.lp-menu-icon span {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 1.6px;
+  border-radius: 1px;
+  background: currentColor;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, top 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lp-menu-icon span:nth-child(1) {
+  top: 0;
+}
+
+.lp-menu-icon span:nth-child(2) {
+  top: 5.2px;
+}
+
+.lp-menu-icon span:nth-child(3) {
+  top: 10.4px;
+}
+
+.lp-menu-btn[aria-expanded="true"] .lp-menu-icon span:nth-child(1) {
+  top: 5.2px;
+  transform: rotate(45deg);
+}
+
+.lp-menu-btn[aria-expanded="true"] .lp-menu-icon span:nth-child(2) {
+  opacity: 0;
+}
+
+.lp-menu-btn[aria-expanded="true"] .lp-menu-icon span:nth-child(3) {
+  top: 5.2px;
+  transform: rotate(-45deg);
+}
+
+/* The header's backdrop-filter makes it the containing block, so the panel and scrim hang from its bottom edge. */
+.lp-menu-panel,
+.lp-menu-scrim {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+}
+
+.lp-menu-scrim {
+  height: 100dvh;
+  background: rgba(20, 16, 12, 0.32);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+}
+
+.lp-menu-panel {
+  z-index: 1;
+  max-height: calc(100dvh - 64px);
+  overflow-y: auto;
+  padding: 8px 20px 22px;
+  border-bottom: 1px solid var(--border);
+  background: var(--page);
+  box-shadow: 0 24px 40px -28px rgba(20, 16, 12, 0.5);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-10px);
+  transition: opacity 0.22s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.3s;
+}
+
+.lp-menu-panel[data-open],
+.lp-menu-scrim[data-open] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+
+.lp-menu-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-menu-panel li a {
+  display: block;
+  padding: 14px 2px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-display);
+  font-size: 22px;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.lp-menu-panel li a:focus-visible {
+  outline: 2px solid var(--clay);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
+.lp-menu-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.lp-menu-theme {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 760px) {
+  .lp-menu-btn {
+    display: inline-grid;
+  }
+  .lp-menu-panel,
+  .lp-menu-scrim {
+    display: block;
+  }
+}
+
+/* desktop keeps the plain header: no menu, whatever state it was left in */
+@media (min-width: 761px) {
+  .lp-menu-btn,
+  .lp-menu-panel,
+  .lp-menu-scrim {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-menu-icon span,
+  .lp-menu-panel,
+  .lp-menu-scrim {
+    transition: none;
   }
 }
 

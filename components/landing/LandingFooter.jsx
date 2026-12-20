@@ -1,12 +1,9 @@
 import Link from "next/link";
 import { BrandMark } from "./SiteHeader";
+import { LANDING_NAV } from "../../lib/landing-nav.mjs";
 
-const PRODUCT = [
-  { href: "#how", label: "How it works" },
-  { href: "#features", label: "Features" },
-  { href: "#alerts", label: "Alerts" },
-  { href: "#demo", label: "Demo" },
-];
+// The plan's Product column: the section links without the FAQ.
+const PRODUCT = LANDING_NAV.filter((l) => l.href !== "#faq");
 
 /** The landing page's footer. The dashboard keeps the small one from the root layout (components/SiteFooter.jsx). */
 export default function LandingFooter() {

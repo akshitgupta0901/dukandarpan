@@ -1,6 +1,8 @@
 import Link from "next/link";
 import ThemeToggle from "../ThemeToggle";
 import { ScrollProgress } from "./Effects";
+import MobileMenu from "./MobileMenu";
+import { LANDING_NAV } from "../../lib/landing-nav.mjs";
 
 export function BrandMark({ size = 22 }) {
   return (
@@ -20,11 +22,11 @@ export default function SiteHeader() {
           DukanDarpan
         </Link>
         <nav className="lp-nav" aria-label="Sections">
-          <a href="#how">How it works</a>
-          <a href="#features">Features</a>
-          <a href="#alerts">Alerts</a>
-          <a href="#demo">Demo</a>
-          <a href="#faq">FAQ</a>
+          {LANDING_NAV.map((l) => (
+            <a key={l.href} href={l.href}>
+              {l.label}
+            </a>
+          ))}
         </nav>
         <div className="lp-header-actions">
           <ThemeToggle />
@@ -33,6 +35,7 @@ export default function SiteHeader() {
             <span className="lp-cta-short">Dashboard</span>
           </Link>
         </div>
+        <MobileMenu links={LANDING_NAV} />
       </div>
       <ScrollProgress />
     </header>
