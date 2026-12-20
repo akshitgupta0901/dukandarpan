@@ -141,9 +141,9 @@ const FRAGMENT = /* glsl */ `
         disp -= lv * exp(-dot(lv, lv) * 260.0) * 0.35 * uLensOn;
         vec2 ruv = uv + disp * edge;
         vec3 refl;
-        refl.r = texture2D(uColor, ruv + disp * 0.12).r;
+        refl.r = texture2D(uColor, ruv + disp * 0.05).r;
         refl.g = texture2D(uColor, ruv).g;
-        refl.b = texture2D(uColor, ruv - disp * 0.12).b;
+        refl.b = texture2D(uColor, ruv - disp * 0.05).b;
         col = mix(col, refl, inGlass * edge);
 
         // sheen sweeping diagonally across the glass every few seconds
@@ -199,7 +199,7 @@ const FRAGMENT = /* glsl */ `
     // dark theme: the same scene at dusk (matches the CSS filter on the static image)
     if (uDark > 0.5) {
       float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
-      col = mix(vec3(l), col, 0.9) * 0.55;
+      col = mix(vec3(l), col, 0.96) * 0.8;
     }
 
     // build up from the far wall to the front
@@ -253,7 +253,7 @@ export default function DepthPhoto({ color, depth, size, anchor = [0.5, 0.5], st
       onError?.();
       return undefined;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); // full sharpness on retina screens
     renderer.setClearColor(0x000000, 0);
 
     const [W, H] = size;

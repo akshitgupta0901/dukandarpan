@@ -1610,39 +1610,54 @@ a.btn {
   text-decoration: none;
 }
 
-.theme-toggle {
-  display: inline-flex;
-  padding: 2px;
+.theme-switch {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  gap: 2px;
-}
-
-.theme-toggle-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 26px;
-  border: none;
-  border-radius: 6px;
+  border-radius: 999px;
   background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-
-.theme-toggle-btn:hover {
   color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
-.theme-toggle-btn[aria-pressed="true"] {
-  background: var(--text-primary);
-  color: var(--page);
+.theme-switch:hover {
+  border-color: var(--text-primary);
 }
 
-.theme-toggle-btn:focus-visible {
+.theme-switch:focus-visible {
   outline: 2px solid var(--series-1);
-  outline-offset: 1px;
+  outline-offset: 2px;
+}
+
+/* both icons sit in the same spot; the theme on <html> decides which one shows, and they turn as they swap */
+.theme-switch svg {
+  grid-area: 1 / 1;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+
+.theme-switch-sun {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.5);
+}
+
+:root[data-theme="dark"] .theme-switch-sun {
+  opacity: 1;
+  transform: none;
+}
+
+:root[data-theme="dark"] .theme-switch-moon {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-switch svg {
+    transition: none;
+  }
 }
 
 /* Light stays flat. Dark gets a soft glow behind translucent, blurred panels. */

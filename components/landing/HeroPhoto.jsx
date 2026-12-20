@@ -43,11 +43,11 @@ export default function HeroPhoto({ card }) {
       className="lp-hero-photo-stage"
       src="/img/hero-diorama-1376.webp"
       srcSet="/img/hero-diorama-800.webp 800w, /img/hero-diorama-1376.webp 1376w"
-      sizes="(max-width: 860px) 100vw, 62vw"
+      sizes="(max-width: 860px) 100vw, 70vw"
       alt="A brass mirror standing on a model town, reflecting an orange map pin with a number one badge"
       depth="/img/hero-diorama-depth.webp"
       size={[1376, 768]}
-      anchor={[0.71, 0.5]}
+      anchor={[0.8, 0.5]}
       strength={0.034}
       mirror={MIRROR}
       priority
