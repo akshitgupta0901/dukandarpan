@@ -781,6 +781,182 @@
   border-color: rgba(250, 249, 245, 0.12);
 }
 
+/* --- alerts: two phones drawn in CSS --- */
+
+.lp-phones {
+  --lp-tg-head: #3d7fb8;
+  --lp-tg-wall: #dfe8ee;
+  --lp-wa-head: #1f6f5c;
+  --lp-wa-wall: #ece5dc;
+  --lp-bubble-in: #ffffff;
+  --lp-bubble-out: #dcf4cf;
+  --lp-bubble-ink: #141413;
+  --lp-bubble-meta: #6c7a72;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 340px));
+  justify-content: center;
+  gap: clamp(24px, 6vw, 72px);
+  margin-top: 48px;
+}
+
+:root[data-theme="dark"] .lp-phones {
+  --lp-tg-head: #23425c;
+  --lp-tg-wall: #17212b;
+  --lp-wa-head: #1c3a33;
+  --lp-wa-wall: #0f1a17;
+  --lp-bubble-in: #24303b;
+  --lp-bubble-out: #1f4a3c;
+  --lp-bubble-ink: #f0efe9;
+  --lp-bubble-meta: #9fb0a8;
+}
+
+.lp-phone {
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 38px;
+  background: var(--surface);
+  box-shadow: 0 30px 60px -36px rgba(20, 16, 12, 0.45);
+}
+
+.lp-phone-screen {
+  display: flex;
+  flex-direction: column;
+  height: 560px;
+  overflow: hidden;
+  border-radius: 29px;
+}
+
+.lp-phone-tg .lp-phone-screen {
+  background: var(--lp-tg-wall);
+}
+
+.lp-phone-wa .lp-phone-screen {
+  background: var(--lp-wa-wall);
+}
+
+.lp-chat-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 30px 16px 12px;
+  color: #fff;
+}
+
+.lp-phone-tg .lp-chat-head {
+  background: var(--lp-tg-head);
+}
+
+.lp-phone-wa .lp-chat-head {
+  background: var(--lp-wa-head);
+}
+
+.lp-chat-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.lp-chat-who {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.lp-chat-name {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.lp-chat-sub {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.lp-chat-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 12px 18px;
+}
+
+.lp-chat-msg {
+  position: relative;
+  max-width: 88%;
+  padding: 8px 11px 9px;
+  border-radius: 14px;
+  color: var(--lp-bubble-ink);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.12);
+}
+
+.lp-chat-in {
+  align-self: flex-start;
+  border-bottom-left-radius: 4px;
+  background: var(--lp-bubble-in);
+}
+
+.lp-chat-out {
+  align-self: flex-end;
+  padding-bottom: 20px;
+  border-bottom-right-radius: 4px;
+  background: var(--lp-bubble-out);
+}
+
+.lp-chat-date {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 11px;
+  color: var(--lp-bubble-meta);
+}
+
+.lp-chat-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+}
+
+.lp-chat-line {
+  display: block;
+}
+
+.lp-chat-pre {
+  white-space: pre-wrap;
+}
+
+.lp-chat-ticks {
+  position: absolute;
+  right: 9px;
+  bottom: 5px;
+  color: #3d8fd1;
+}
+
+.lp-phones-note {
+  margin: 22px auto 0;
+  max-width: 34em;
+  font-size: 13px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 760px) {
+  .lp-phones {
+    grid-template-columns: minmax(0, 340px);
+    gap: 28px;
+  }
+  .lp-phone-screen {
+    height: auto;
+    min-height: 420px;
+  }
+}
+
 /* --- demo strip --- */
 
 .lp-demo-lede {

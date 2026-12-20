@@ -1,6 +1,9 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { sparklinePath, buildLandingDemo } from "../lib/landing-data.mjs";
+import { sparklinePath, buildLandingDemo, buildLandingAlerts, telegramSegments, rankTrend, shortDate, LANDING_DEMO_END } from "../lib/landing-data.mjs";
+import { generateDemoData, deriveDemoAlerts, HERO_NAME } from "../lib/demo-data.mjs";
+import { formatTelegramText } from "../lib/alert-rule.mjs";
+import { buildShareText } from "../lib/share-text.mjs";
 import { chooseHeroMode, HERO_3D_MIN_WIDTH } from "../lib/hero-mode.mjs";
 
 describe("sparklinePath", () => {
@@ -52,6 +55,91 @@ describe("buildLandingDemo", () => {
 
   test("everything is plain data, so a server page can pass it to a client component", () => {
     assert.deepEqual(JSON.parse(JSON.stringify(demo)), demo);
+  });
+});
+
+describe("telegramSegments", () => {
+  test("splits lines and turns *bold* into bold runs", () => {
+    assert.deepEqual(telegramSegments("🔻 *Shop*\ndropped"), [
+      [{ text: "🔻 ", bold: false }, { text: "Shop", bold: true }],
+      [{ text: "dropped", bold: false }],
+    ]);
+  });
+
+  test("a backslash-escaped character is shown as itself, not as formatting", () => {
+    assert.deepEqual(telegramSegments("*A\\*B*"), [[{ text: "A*B", bold: true }]]);
+    assert.deepEqual(telegramSegments("my\\_shop"), [[{ text: "my_shop", bold: false }]]);
+  });
+
+  test("handles empty input", () => {
+    assert.deepEqual(telegramSegments(""), [[]]);
+    assert.deepEqual(telegramSegments(null), [[]]);
+  });
+});
+
+describe("rankTrend", () => {
+  test("follows the dashboard's rule", () => {
+    assert.deepEqual(rankTrend({ found: true, position: 5 }, { found: true, position: 3 }), { trend: "up", trendChange: 2 });
+    assert.deepEqual(rankTrend({ found: true, position: 2 }, { found: true, position: 3 }), { trend: "down", trendChange: 1 });
+    assert.deepEqual(rankTrend({ found: true, position: 3 }, { found: true, position: 3 }), { trend: "flat", trendChange: null });
+    assert.deepEqual(rankTrend({ found: false, position: null }, { found: true, position: 9 }), { trend: "up", trendChange: null });
+    assert.deepEqual(rankTrend({ found: true, position: 9 }, { found: false, position: null }), { trend: "down", trendChange: null });
+    assert.deepEqual(rankTrend(null, { found: true, position: 9 }), { trend: null, trendChange: null });
+  });
+});
+
+describe("shortDate", () => {
+  test("day and month in UTC", () => {
+    assert.equal(shortDate("2026-10-17T00:00:00.000Z"), "17 Oct");
+    assert.equal(shortDate("2026-11-03T23:59:00.000Z"), "3 Nov");
+  });
+});
+
+describe("buildLandingAlerts", () => {
+  const data = generateDemoData({ endDate: LANDING_DEMO_END });
+  const alerts = buildLandingAlerts(data);
+  const { telegram, whatsapp } = buildLandingDemo().alerts;
+
+  test("the landing demo carries the same alerts", () => {
+    assert.deepEqual(buildLandingDemo().alerts, alerts);
+  });
+
+  test("2 to 3 Telegram alerts, with a rank drop and an overtake by a named competitor, oldest first", () => {
+    assert.ok(telegram.length >= 2 && telegram.length <= 3);
+    assert.ok(telegram.some((a) => a.type === "rank_drop"));
+    const overtakes = telegram.filter((a) => a.type === "overtaken");
+    assert.ok(overtakes.length >= 1);
+    for (const o of overtakes) assert.ok(o.competitorName && o.text.includes(`${o.competitorName} just outranked you`));
+    assert.equal(new Set(overtakes.map((o) => o.competitorName)).size, overtakes.length);
+  });
+
+  test("each message is exactly what the real pipeline would send to Telegram for that demo alert", () => {
+    const real = deriveDemoAlerts(data).filter((a) => a.businessName === HERO_NAME);
+    for (const shown of telegram) {
+      const source = real.find((a) => a.type === shown.type && a.competitorName === shown.competitorName && shortDate(a.checkedAt) === shown.date);
+      assert.ok(source, `no demo alert behind "${shown.text}"`);
+      const expected = formatTelegramText({
+        businessName: HERO_NAME,
+        queryText: data.query.queryText,
+        category: data.query.category,
+        type: source.type,
+        message: source.message,
+      });
+      assert.equal(shown.text, expected);
+      assert.deepEqual(shown.lines, telegramSegments(expected));
+    }
+  });
+
+  test("the WhatsApp summary is buildShareText output for the last check, labeled as sample data", () => {
+    assert.ok(whatsapp.text.startsWith(`[Sample data] ${HERO_NAME} is #`));
+    assert.ok(whatsapp.text.includes("Top competitor: "));
+    assert.ok(whatsapp.text.endsWith("Sent from DukanDarpan (sample data)"));
+    const lastRank = buildLandingDemo().currentRank;
+    assert.ok(whatsapp.text.includes(`is #${lastRank} on Google Maps`));
+    assert.equal(whatsapp.date, shortDate(LANDING_DEMO_END));
+    // same function, same output: a summary rebuilt with buildShareText starts the same way
+    const firstLine = buildShareText({ businessName: HERO_NAME, queryText: data.query.queryText, found: true, position: lastRank, isDemo: true }).split(" on Google Maps")[0];
+    assert.ok(whatsapp.text.startsWith(firstLine));
   });
 });
 

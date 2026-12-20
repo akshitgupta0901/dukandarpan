@@ -22,6 +22,7 @@ export default function SiteHeader() {
         <nav className="lp-nav" aria-label="Sections">
           <a href="#how">How it works</a>
           <a href="#features">Features</a>
+          <a href="#alerts">Alerts</a>
           <a href="#demo">Demo</a>
         </nav>
         <div className="lp-header-actions">
