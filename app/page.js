@@ -5,6 +5,7 @@ import Hero from "../components/landing/Hero";
 import { ProblemSection, HowItWorks, FeatureGrid, FinalCta, SearchMarquee } from "../components/landing/Sections";
 import DemoStrip from "../components/landing/DemoStrip";
 import AlertsSection from "../components/landing/AlertsSection";
+import LandingFooter from "../components/landing/LandingFooter";
 import { buildLandingDemo } from "../lib/landing-data.mjs";
 
 export const metadata = {
@@ -31,6 +32,7 @@ export default function Home() {
           <FinalCta />
         </main>
       </MotionRoot>
+      <LandingFooter />
     </div>
   );
 }

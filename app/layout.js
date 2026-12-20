@@ -3,6 +3,7 @@ import "@fontsource-variable/newsreader/wght-italic.css";
 import "./globals.css";
 import { THEME_INIT_SCRIPT } from "../lib/theme.mjs";
 import ThemeSync from "../components/ThemeSync";
+import SiteFooter from "../components/SiteFooter";
 
 export const metadata = {
   title: "DukanDarpan",
@@ -19,12 +20,7 @@ export default function RootLayout({ children }) {
       <body>
         <ThemeSync />
         {children}
-        <footer className="site-footer">
-          Search data via{" "}
-          <a href="https://serpapi.com" target="_blank" rel="noopener noreferrer">
-            SerpApi
-          </a>
-        </footer>
+        <SiteFooter />
       </body>
     </html>
   );
