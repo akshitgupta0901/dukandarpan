@@ -1665,6 +1665,96 @@
   }
 }
 
+/* --- FAQ: native <details>, eased open where the browser can animate to auto height --- */
+
+.lp-faq-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 32px 56px;
+  align-items: start;
+}
+
+.lp-faq {
+  border-top: 1px solid var(--border-strong);
+}
+
+.lp-faq-item {
+  border-bottom: 1px solid var(--border-strong);
+  interpolate-size: allow-keywords;
+}
+
+.lp-faq-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 2px;
+  font-family: var(--font-display);
+  font-size: 21px;
+  line-height: 1.3;
+  cursor: pointer;
+  list-style: none;
+}
+
+.lp-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.lp-faq-item summary:hover {
+  color: var(--clay-strong);
+}
+
+.lp-faq-item summary:focus-visible {
+  outline: 2px solid var(--clay);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.lp-faq-chevron {
+  flex: none;
+  color: var(--text-secondary);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lp-faq-item[open] .lp-faq-chevron {
+  transform: rotate(180deg);
+}
+
+.lp-faq-item::details-content {
+  height: 0;
+  overflow: clip;
+  transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1), content-visibility 0.35s allow-discrete;
+}
+
+.lp-faq-item[open]::details-content {
+  height: auto;
+}
+
+.lp-faq-answer {
+  margin: 0;
+  padding: 0 2px 20px;
+  max-width: 40em;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 860px) {
+  .lp-faq-wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lp-faq-item summary {
+    font-size: 19px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-faq-chevron,
+  .lp-faq-item::details-content {
+    transition: none;
+  }
+}
+
 /* --- footer (landing page only; the dashboard keeps .site-footer) --- */
 
 .lp-footer {

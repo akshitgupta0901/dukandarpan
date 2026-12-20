@@ -6,6 +6,7 @@ import { ProblemSection, HowItWorks, FeatureGrid, FinalCta, SearchMarquee } from
 import DemoStrip from "../components/landing/DemoStrip";
 import AlertsSection from "../components/landing/AlertsSection";
 import LandingFooter from "../components/landing/LandingFooter";
+import FaqSection from "../components/landing/FaqSection";
 import { buildLandingDemo } from "../lib/landing-data.mjs";
 
 export const metadata = {
@@ -29,6 +30,7 @@ export default function Home() {
           <FeatureGrid />
           <AlertsSection alerts={demo.alerts} />
           <DemoStrip demo={demo} />
+          <FaqSection />
           <FinalCta />
         </main>
       </MotionRoot>

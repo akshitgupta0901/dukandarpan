@@ -24,6 +24,7 @@ export default function SiteHeader() {
           <a href="#features">Features</a>
           <a href="#alerts">Alerts</a>
           <a href="#demo">Demo</a>
+          <a href="#faq">FAQ</a>
         </nav>
         <div className="lp-header-actions">
           <ThemeToggle />
