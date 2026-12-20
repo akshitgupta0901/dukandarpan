@@ -938,6 +938,150 @@
   font-style: italic;
 }
 
+/* --- agency comparison, at the end of the problem section --- */
+
+.lp-compare-wrap {
+  margin-top: 56px;
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  overflow: hidden;
+}
+
+:root[data-theme="dark"] .lp-compare-wrap {
+  background: rgba(30, 29, 27, 0.66);
+  border-color: rgba(250, 249, 245, 0.14);
+}
+
+.lp-compare {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.lp-compare-caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.lp-compare th,
+.lp-compare td {
+  padding: 16px 20px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.lp-compare tbody tr + tr > *,
+.lp-compare tbody tr:first-child > * {
+  border-top: 1px solid var(--border);
+}
+
+.lp-compare thead td {
+  width: 22%;
+}
+
+.lp-compare thead th {
+  width: 39%;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.lp-compare thead .lp-compare-us {
+  color: var(--clay-strong);
+}
+
+.lp-compare tbody th {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.lp-compare td {
+  color: var(--text-secondary);
+}
+
+.lp-compare td.lp-compare-us {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--clay) 7%, transparent);
+}
+
+.lp-compare td > span {
+  display: block;
+  padding-left: 28px;
+}
+
+.lp-mark {
+  float: left;
+  margin-top: 2px;
+}
+
+.lp-mark-no {
+  color: var(--text-muted);
+}
+
+.lp-mark-yes {
+  color: var(--clay-strong);
+}
+
+/* phones: each row becomes a small card, the row name on top and the two answers under it, labeled */
+@media (max-width: 560px) {
+  .lp-compare thead {
+    display: none;
+  }
+  .lp-compare,
+  .lp-compare tbody,
+  .lp-compare tr,
+  .lp-compare th,
+  .lp-compare td {
+    display: block;
+    width: auto;
+  }
+  .lp-compare tbody tr {
+    padding: 14px 16px;
+  }
+  .lp-compare tbody tr + tr {
+    border-top: 1px solid var(--border);
+  }
+  .lp-compare tbody tr > *,
+  .lp-compare tbody tr + tr > *,
+  .lp-compare tbody tr:first-child > * {
+    padding: 0;
+    border-top: 0;
+  }
+  .lp-compare tbody th {
+    margin-bottom: 8px;
+  }
+  .lp-compare td {
+    padding: 8px 10px;
+    border-radius: 10px;
+  }
+  .lp-compare td + td {
+    margin-top: 6px;
+  }
+  .lp-compare td::before {
+    content: attr(data-label);
+    display: block;
+    margin: 0 0 3px 28px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .lp-compare td.lp-compare-us::before {
+    color: var(--clay-strong);
+  }
+}
+
 .lp-steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

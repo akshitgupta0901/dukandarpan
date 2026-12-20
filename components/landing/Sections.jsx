@@ -12,6 +12,58 @@ function Icon({ children }) {
   );
 }
 
+// No real competitor names or prices: the left column describes the typical agency tool in general terms.
+// Every DukanDarpan line is true per STATUS.md (no login, English/Hinglish teardown, Telegram alerts, WhatsApp summary).
+const COMPARISON = [
+  { row: "Who it's for", agency: "Agencies juggling many clients", us: "A shop owner and the shops around them" },
+  { row: "Setup", agency: "An account, projects and keyword lists", us: "No sign-up: type your shop and a search" },
+  { row: "Language", agency: "SEO terms, in English", us: "Plain advice in English or Hinglish" },
+  { row: "Alerts", agency: "Email reports, often weekly", us: "Telegram when you drop or a rival passes you" },
+  { row: "What you get", agency: "Keyword tables and exports", us: "Your rank, who beats you, and what to fix first" },
+];
+
+function Mark({ yes }) {
+  return (
+    <svg className={`lp-mark ${yes ? "lp-mark-yes" : "lp-mark-no"}`} viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label={yes ? "Yes" : "No"}>
+      {yes ? <path d="m4.5 10.5 3.6 3.4 7.4-8" /> : <path d="m5.5 5.5 9 9m0-9-9 9" />}
+    </svg>
+  );
+}
+
+function Comparison() {
+  return (
+    <div className="lp-compare-wrap">
+      <table className="lp-compare">
+        <caption className="lp-compare-caption">A typical agency rank tracker next to DukanDarpan</caption>
+        <thead>
+          <tr>
+            <td />
+            <th scope="col">Typical agency rank tracker</th>
+            <th scope="col" className="lp-compare-us">
+              DukanDarpan
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {COMPARISON.map((r, i) => (
+            <Reveal as="tr" key={r.row} delay={i * 0.07} y={12}>
+              <th scope="row">{r.row}</th>
+              <td data-label="Typical agency tracker">
+                <Mark yes={false} />
+                <span>{r.agency}</span>
+              </td>
+              <td data-label="DukanDarpan" className="lp-compare-us">
+                <Mark yes />
+                <span>{r.us}</span>
+              </td>
+            </Reveal>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export function ProblemSection() {
   return (
     <section className="lp-section" aria-labelledby="lp-problem">
@@ -34,6 +86,7 @@ export function ProblemSection() {
             </Reveal>
           ))}
         </div>
+        <Comparison />
       </div>
     </section>
   );

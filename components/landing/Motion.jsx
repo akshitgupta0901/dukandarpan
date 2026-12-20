@@ -32,7 +32,7 @@ export function usePrefersReducedMotion() {
   return reduce;
 }
 
-const TAGS = { div: m.div, section: m.section, h1: m.h1, h2: m.h2, p: m.p, li: m.li, article: m.article };
+const TAGS = { div: m.div, section: m.section, h1: m.h1, h2: m.h2, p: m.p, li: m.li, article: m.article, tr: m.tr };
 
 /** Fades and slides its content in the first time it scrolls into view. */
 export function Reveal({ as = "div", children, delay = 0, y = 22, blur = as === "h2", className, ...rest }) {
