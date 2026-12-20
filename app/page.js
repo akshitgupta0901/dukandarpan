@@ -8,11 +8,9 @@ import AlertsSection from "../components/landing/AlertsSection";
 import LandingFooter from "../components/landing/LandingFooter";
 import FaqSection from "../components/landing/FaqSection";
 import { buildLandingDemo } from "../lib/landing-data.mjs";
+import { homeMetadata } from "../lib/site-meta.mjs";
 
-export const metadata = {
-  title: "DukanDarpan: a mirror for your shop",
-  description: "See where your shop shows up on Google Maps, who is beating it, and what to fix.",
-};
+export const metadata = homeMetadata();
 
 export default function Home() {
   const demo = buildLandingDemo();

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="32" height="32" fill="none">
+  <style>
+    .ink { stroke: #141413; }
+    @media (prefers-color-scheme: dark) { .ink { stroke: #faf9f5; } }
+  </style>
+  <ellipse class="ink" cx="12" cy="12" rx="6.6" ry="9.6" stroke-width="1.8" />
+  <path d="M9.2 8.6c.9-1.5 2.4-2.3 3.9-2.3" stroke="#d97757" stroke-width="2" stroke-linecap="round" />
+</svg>
