@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fetchJson } from "../lib/fetch-json.mjs";
+import { parseTrackParams } from "../lib/track-params.mjs";
 import { COUNTRIES, LANGUAGES, DEFAULT_COUNTRY, DEFAULT_LANGUAGE } from "../lib/locales.mjs";
 
 const initialForm = {
@@ -19,6 +20,8 @@ export default function AddQueryForm({ onAdded }) {
   const [message, setMessage] = useState(null); // { type: 'error'|'success', text }
   const [existingQueries, setExistingQueries] = useState([]);
   const [loadingQueries, setLoadingQueries] = useState(true);
+  const [prefilled, setPrefilled] = useState(false);
+  const cardRef = useRef(null);
 
   async function loadQueries() {
     setLoadingQueries(true);
@@ -34,6 +37,53 @@ export default function AddQueryForm({ onAdded }) {
 
   useEffect(() => {
     loadQueries();
+  }, []);
+
+  // Arriving from the homepage's "Check your shop" box (/dashboard?business=...&query=...): fill the form in,
+  // bring it into view and focus the first field still to fill. Nothing is sent until "Add query" is pressed.
+  useEffect(() => {
+    const params = parseTrackParams(window.location.search);
+    if (!params) return undefined;
+    setForm((f) => ({
+      ...f,
+      queryText: params.query,
+      category: params.category || f.category,
+      location: params.location || f.location,
+      businessNames: params.business,
+    }));
+    setPrefilled(true);
+
+    const card = cardRef.current;
+    // The first field still to fill, else Category to check the guess. Never the button, so a stray Enter adds nothing.
+    const target = card?.querySelector(`#${!params.location && params.category ? "location" : "category"}`);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const bringIntoView = () => card?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    // The cards above load their data after this runs and push the form down, so keep it in view while the
+    // page grows (for a few seconds at most), unless the visitor has started scrolling or typing.
+    let moved = false;
+    const stop = () => {
+      moved = true;
+    };
+    window.addEventListener("wheel", stop, { passive: true, once: true });
+    window.addEventListener("touchstart", stop, { passive: true, once: true });
+    window.addEventListener("keydown", stop, { once: true });
+    window.addEventListener("pointerdown", stop, { once: true });
+    const frame = requestAnimationFrame(() => {
+      target?.focus({ preventScroll: true });
+      bringIntoView();
+    });
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(() => !moved && bringIntoView()) : null;
+    observer?.observe(document.body);
+    const done = setTimeout(() => observer?.disconnect(), 6000);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(done);
+      observer?.disconnect();
+      window.removeEventListener("wheel", stop);
+      window.removeEventListener("touchstart", stop);
+      window.removeEventListener("keydown", stop);
+      window.removeEventListener("pointerdown", stop);
+    };
   }, []);
 
   function updateField(name, value) {
@@ -84,12 +134,17 @@ export default function AddQueryForm({ onAdded }) {
   }
 
   return (
-    <div className="card">
+    <div className="card add-query-card" id="add-query" ref={cardRef}>
       <h2 className="card-title">Add a tracked query</h2>
       <p className="card-subtitle">
         Location can be a city/place name (geocoded automatically) or exact "lat,lng". A place name also lets
         us track your rank in the regular Google results; coordinates track the map only.
       </p>
+      {prefilled && (
+        <p className="prefill-note" role="status">
+          Filled in from the homepage. Check the details, then press Add query. Nothing is searched until you do.
+        </p>
+      )}
       <form onSubmit={handleSubmit}>
         <div className="form-grid">
           <div className="field">

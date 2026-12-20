@@ -1,6 +1,4 @@
-import Link from "next/link";
 import { Reveal } from "./Motion";
-import { Magnetic } from "./Effects";
 import HeroPhoto from "./HeroPhoto";
 
 /** The headline rises in word by word (pure CSS, so it works before any script runs; see .lp-word in landing.css). */
@@ -46,21 +44,35 @@ export default function Hero({ demo }) {
         <Reveal as="p" delay={0.5} className="lp-lede">
           See where it shows up on Google Maps, who is beating it, and what to fix.
         </Reveal>
-        <Reveal delay={0.6} className="lp-actions">
-          <Magnetic>
-            <Link href="/dashboard" className="lp-btn lp-btn-primary lp-btn-shine">
-              Open the dashboard
-              <span aria-hidden="true" className="lp-arrow">
-                →
-              </span>
-            </Link>
-          </Magnetic>
-          <a href="#how" className="lp-btn lp-btn-ghost">
-            See how it works
+        <Reveal delay={0.6}>
+          {/* A plain GET form, so it works before (or without) any script. The dashboard pre-fills its Add Query form from it. */}
+          <form className="lp-track" action="/dashboard" method="get" aria-labelledby="lp-track-title">
+            <p className="lp-track-title" id="lp-track-title">
+              Check your shop
+            </p>
+            <div className="lp-track-fields">
+              <label className="lp-track-field">
+                <span>Shop name</span>
+                <input name="business" type="text" required pattern=".*\S.*" maxLength={120} placeholder="e.g. Sharma Sweets" autoComplete="organization" />
+              </label>
+              <label className="lp-track-field">
+                <span>Search</span>
+                <input name="query" type="text" required pattern=".*\S.*" maxLength={120} placeholder="e.g. sweet shop in Rohtak" />
+              </label>
+              <button type="submit" className="lp-btn lp-btn-primary lp-btn-shine lp-track-btn">
+                Track my shop
+                <span aria-hidden="true" className="lp-arrow">
+                  →
+                </span>
+              </button>
+            </div>
+          </form>
+          <a href="#how" className="lp-textlink">
+            See how it works <span aria-hidden="true">↓</span>
           </a>
         </Reveal>
         <Reveal as="p" delay={0.7} className="lp-fineprint" y={10}>
-          No sign-up needed. The Demo tab opens a sample cafe with 30 days of history.
+          No sign-up, and nothing is searched until you add it on the dashboard. The Demo tab has a sample cafe to explore.
         </Reveal>
       </div>
     </section>

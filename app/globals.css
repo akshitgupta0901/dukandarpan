@@ -477,6 +477,20 @@ a.btn {
   margin-top: 14px;
 }
 
+.add-query-card {
+  scroll-margin-top: 16px;
+}
+
+.prefill-note {
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--clay);
+  border-radius: 0 6px 6px 0;
+  background: color-mix(in srgb, var(--clay) 10%, transparent);
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
 .form-message {
   font-size: 13px;
 }

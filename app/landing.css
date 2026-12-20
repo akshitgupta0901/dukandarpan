@@ -351,6 +351,121 @@
   justify-content: center;
 }
 
+/* "Check your shop": a plain GET form to /dashboard */
+.lp-track {
+  max-width: 34em;
+  margin-top: 30px;
+  padding: 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  box-shadow: 0 18px 40px -30px rgba(20, 16, 12, 0.5);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .lp-track {
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+}
+
+:root[data-theme="dark"] .lp-track {
+  background: rgba(30, 29, 27, 0.72);
+  border-color: rgba(250, 249, 245, 0.16);
+}
+
+.lp-track-title {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--clay-strong);
+}
+
+.lp-track-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: end;
+  gap: 10px;
+}
+
+.lp-track-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.lp-track-field span {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.lp-track-field input {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--page);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 15px;
+}
+
+.lp-track-field input::placeholder {
+  color: var(--text-muted);
+}
+
+.lp-track-field input:focus-visible {
+  outline: 2px solid var(--clay);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.lp-track-btn {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-top: 4px;
+  padding: 12px 20px;
+  white-space: nowrap;
+}
+
+.lp-textlink {
+  display: inline-block;
+  margin-top: 16px;
+  font-size: 15px;
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.2s ease;
+}
+
+.lp-textlink:hover {
+  text-decoration-color: var(--clay);
+}
+
+.lp-textlink:focus-visible {
+  outline: 2px solid var(--clay);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+@media (max-width: 520px) {
+  .lp-track {
+    padding: 14px;
+  }
+  .lp-track-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lp-track-btn {
+    justify-self: stretch;
+  }
+}
+
 .lp-fineprint {
   max-width: 34em;
   margin: 18px 0 0;

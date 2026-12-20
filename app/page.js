@@ -16,6 +16,8 @@ export default function Home() {
   const demo = buildLandingDemo();
   return (
     <div className="lp">
+      {/* Scroll reveals start hidden and only JavaScript brings them in, so without it show everything as it is. */}
+      <noscript dangerouslySetInnerHTML={{ __html: `<style>.lp [style*="opacity:0"]{opacity:1!important;transform:none!important;filter:none!important}</style>` }} />
       <SiteHeader />
       <MotionRoot>
         <main>
