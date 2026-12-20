@@ -1,9 +1,12 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { sparklinePath, buildLandingDemo, buildLandingAlerts, telegramSegments, rankTrend, shortDate, LANDING_DEMO_END } from "../lib/landing-data.mjs";
+import { sparklinePath, buildLandingDemo, buildLandingAlerts, buildLandingTeardown, telegramSegments, rankTrend, shortDate, LANDING_DEMO_END } from "../lib/landing-data.mjs";
 import { generateDemoData, deriveDemoAlerts, HERO_NAME } from "../lib/demo-data.mjs";
 import { formatTelegramText } from "../lib/alert-rule.mjs";
 import { buildShareText } from "../lib/share-text.mjs";
+import { buildBenchmark } from "../lib/benchmark.mjs";
+import { writeTeardown } from "../lib/teardown.mjs";
+import { composeInsight } from "../lib/insight.mjs";
 import { chooseHeroMode, HERO_3D_MIN_WIDTH } from "../lib/hero-mode.mjs";
 
 describe("sparklinePath", () => {
@@ -140,6 +143,54 @@ describe("buildLandingAlerts", () => {
     // same function, same output: a summary rebuilt with buildShareText starts the same way
     const firstLine = buildShareText({ businessName: HERO_NAME, queryText: data.query.queryText, found: true, position: lastRank, isDemo: true }).split(" on Google Maps")[0];
     assert.ok(whatsapp.text.startsWith(firstLine));
+  });
+});
+
+describe("buildLandingTeardown", () => {
+  const data = generateDemoData({ endDate: LANDING_DEMO_END });
+  const listings = data.days[data.days.length - 1].payload.local_results;
+  const { teardown } = buildLandingDemo();
+
+  test("is what the dashboard's teardown card would show for the same stored results, in both languages", () => {
+    const benchmark = buildBenchmark(listings, HERO_NAME);
+    for (const language of ["en", "hinglish"]) {
+      const dashboard = composeInsight({ rule: { text: "unused" }, benchmark, language });
+      assert.equal(dashboard.source, "teardown");
+      assert.equal(teardown[language].text, dashboard.text);
+      assert.equal(teardown[language].language, language);
+      assert.equal(teardown[language].sentences.join(" "), dashboard.text);
+    }
+  });
+
+  test("the fix-first line is the second sentence, and differs between languages", () => {
+    const en = writeTeardown(buildBenchmark(listings, HERO_NAME), { language: "en" });
+    assert.equal(teardown.en.sentences[1], en.sentences[1]);
+    assert.match(teardown.en.sentences[1], /fix/i);
+    assert.notEqual(teardown.en.sentences[1], teardown.hinglish.sentences[1]);
+    assert.equal(teardown.focus, en.focus);
+  });
+
+  test("2 to 3 chips, each quoting a number from the benchmark that the first sentence names", () => {
+    const benchmark = buildBenchmark(listings, HERO_NAME);
+    assert.ok(teardown.chips.length >= 2 && teardown.chips.length <= 3);
+    const reviews = teardown.chips.find((c) => c.label === "Reviews");
+    assert.ok(reviews);
+    assert.equal(reviews.you, String(benchmark.own.reviews));
+    assert.ok(reviews.top.includes(String(benchmark.averages.reviews)));
+    assert.ok(teardown.en.sentences[0].includes(String(benchmark.own.reviews)));
+    assert.ok(teardown.en.sentences[0].includes(String(benchmark.averages.reviews)));
+    for (const c of teardown.chips) assert.ok(c.label && c.you && c.top);
+  });
+
+  test("a competitive listing still gets two chips", () => {
+    const strong = listings.map((r) => (r.title === HERO_NAME ? { ...r, reviews: 5000, rating: 5 } : r));
+    const t = buildLandingTeardown(strong, HERO_NAME);
+    assert.ok(t.chips.length >= 2);
+    assert.equal(new Set(t.chips.map((c) => c.label)).size, t.chips.length);
+  });
+
+  test("null when the business is not in the results", () => {
+    assert.equal(buildLandingTeardown(listings, "No Such Shop"), null);
   });
 });
 

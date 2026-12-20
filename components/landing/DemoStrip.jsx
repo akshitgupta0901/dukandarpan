@@ -204,6 +204,57 @@ function DemoGrid({ grid, inView, reduce }) {
   );
 }
 
+const TEARDOWN_LANGUAGES = [
+  { value: "en", label: "English" },
+  { value: "hinglish", label: "Hinglish" },
+];
+
+/** "What to fix first": the demo cafe's competitor teardown, written by lib/teardown.mjs on the server. Display only. */
+function TeardownCard({ teardown }) {
+  const [language, setLanguage] = useState("en");
+  const text = teardown[language];
+  return (
+    <div className="card lp-demo-card lp-teardown">
+      <div className="lp-demo-head">
+        <h3 className="lp-h3">What to fix first</h3>
+        <div className="lp-teardown-actions">
+          <div className="lang-toggle" role="group" aria-label="Language">
+            {TEARDOWN_LANGUAGES.map((l) => (
+              <button
+                key={l.value}
+                type="button"
+                className={`lang-option ${language === l.value ? "active" : ""}`}
+                aria-pressed={language === l.value}
+                onClick={() => setLanguage(l.value)}
+              >
+                {l.label}
+              </button>
+            ))}
+          </div>
+          <DemoBadge label="Sample data" />
+        </div>
+      </div>
+      <p className="lp-demo-sub">The cafe&apos;s listing next to the top 3, from the same stored results. Written by fixed rules, so the same data always gives the same advice.</p>
+      <ul className="lp-chips" aria-label="What it compares">
+        {teardown.chips.map((c) => (
+          <li key={c.key} className="lp-chip">
+            <span className="lp-chip-label">{c.label}</span>
+            <span className="lp-chip-you">{c.you}</span>
+            <span className="lp-chip-top">{c.top}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="lp-teardown-text" lang={language === "hinglish" ? "hi-Latn" : "en"} aria-live="polite">
+        <p>{text.sentences[0]}</p>
+        <p className="lp-fix-first">
+          <span className="lp-fix-tag">Fix first</span>
+          {text.sentences[1]}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 const cellVariants = {
   hidden: { opacity: 0, scale: 0.8 },
   shown: { opacity: 1, scale: 1 },
@@ -293,6 +344,8 @@ export default function DemoStrip({ demo }) {
               (and the taller the pillar), the better the rank.
             </p>
           </div>
+
+          {demo.teardown && <TeardownCard teardown={demo.teardown} />}
         </div>
       </div>
     </section>
