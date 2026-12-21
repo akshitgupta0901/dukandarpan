@@ -879,6 +879,11 @@
   padding: 88px 0;
 }
 
+/* After a nav jump the section's top lands this far down, clear of the sticky header (about 60-66px tall). */
+.lp section[id] {
+  scroll-margin-top: 48px;
+}
+
 .lp-kicker {
   margin: 0 0 14px;
   font-size: 13px;
@@ -1766,6 +1771,15 @@
 :root[data-theme="dark"] .lp-final-card {
   background: radial-gradient(520px 240px at 50% 0%, rgba(217, 119, 87, 0.16), transparent 70%), rgba(30, 29, 27, 0.66);
   border-color: rgba(250, 249, 245, 0.14);
+}
+
+/* The render has a cream backdrop, and on the dark card its soft radial fade read as a glowing halo. In the dark
+   theme it is shown as a framed picture instead: a crisp rounded edge and no fade. */
+:root[data-theme="dark"] .lp-final-photo {
+  -webkit-mask-image: none;
+  mask-image: none;
+  border: 1px solid rgba(250, 249, 245, 0.14);
+  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.7);
 }
 
 /* --- search marquee --- */

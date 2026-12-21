@@ -192,7 +192,8 @@ a.btn {
 
 .tabs {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 0 4px;
   border-bottom: 1px solid var(--border);
   margin-bottom: 20px;
 }
@@ -507,6 +508,8 @@ a.btn {
   margin-top: 16px;
   font-size: 12px;
   color: var(--text-secondary);
+  /* on a phone the five columns can be wider than the card: scroll inside it, not the whole page */
+  overflow-x: auto;
 }
 
 .mini-table {

@@ -4,10 +4,11 @@ import "./globals.css";
 import { THEME_INIT_SCRIPT } from "../lib/theme.mjs";
 import ThemeSync from "../components/ThemeSync";
 import SiteFooter from "../components/SiteFooter";
-import { SITE_URL } from "../lib/site-meta.mjs";
+import { siteUrl } from "../lib/site-meta.mjs";
 
 export const metadata = {
-  metadataBase: new URL(SITE_URL),
+  // production domain on the production deploy, the preview's own address on a preview, localhost otherwise
+  metadataBase: new URL(siteUrl()),
   title: "DukanDarpan",
   description: "Local search rank tracking for small businesses",
 };

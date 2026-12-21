@@ -1,4 +1,4 @@
-import { test, describe } from "node:test";
+import { test, describe, beforeEach, afterEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import { loadLandingStats } from "../lib/landing-stats.mjs";
 
@@ -16,6 +16,13 @@ function fakeSql(result) {
 }
 
 describe("loadLandingStats", () => {
+  // The hidden path logs a warning on purpose; keep it out of the test output, and check it fires.
+  let warn;
+  beforeEach(() => {
+    warn = mock.method(console, "warn", () => {});
+  });
+  afterEach(() => mock.restoreAll());
+
   test("returns the three counts (Postgres count() comes back as strings)", async () => {
     const sql = fakeSql([{ searches: "4", checks: "120", shops: "11" }]);
     assert.deepEqual(await loadLandingStats({ sql, env: ENV }), { searches: 4, checks: 120, shops: 11 });
@@ -40,6 +47,8 @@ describe("loadLandingStats", () => {
   test("hidden (null) when the database is unreachable", async () => {
     const sql = fakeSql(() => Promise.reject(new Error("fetch failed")));
     assert.equal(await loadLandingStats({ sql, env: ENV }), null);
+    assert.equal(warn.mock.callCount(), 1);
+    assert.match(warn.mock.calls[0].arguments[0], /fetch failed/);
   });
 
   test("hidden (null) when the database is too slow", async () => {

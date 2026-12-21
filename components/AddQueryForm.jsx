@@ -54,8 +54,9 @@ export default function AddQueryForm({ onAdded }) {
     setPrefilled(true);
 
     const card = cardRef.current;
-    // The first field still to fill, else Category to check the guess. Never the button, so a stray Enter adds nothing.
-    const target = card?.querySelector(`#${!params.location && params.category ? "location" : "category"}`);
+    // The first field still to fill; when the search gave both a category and a place, the "Add query" button.
+    const firstEmpty = !params.category ? "#category" : !params.location ? "#location" : "button[type=submit]";
+    const target = card?.querySelector(firstEmpty);
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const bringIntoView = () => card?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
     // The cards above load their data after this runs and push the form down, so keep it in view while the

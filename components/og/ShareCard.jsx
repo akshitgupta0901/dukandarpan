@@ -1,4 +1,4 @@
-import { SITE_NAME, SITE_TAGLINE, SITE_LINE, SITE_URL, SHARE_COLORS as C } from "../../lib/site-meta.mjs";
+import { SITE_NAME, SITE_TAGLINE, SITE_LINE, PRODUCTION_URL, SHARE_COLORS as C } from "../../lib/site-meta.mjs";
 
 /** The brand mark (components/landing/SiteHeader.jsx) with fixed colours, for generated images. */
 export function BrandMarkSvg({ size, ink = C.ink }) {
@@ -30,7 +30,7 @@ export default function ShareCard() {
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 24, color: C.muted }}>
         <div style={{ width: 48, height: 4, background: C.clay, borderRadius: 2 }} />
-        {new URL(SITE_URL).host}
+        {new URL(PRODUCTION_URL).host}
       </div>
     </div>
   );

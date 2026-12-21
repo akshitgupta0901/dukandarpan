@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ThemeToggle from "../ThemeToggle";
 import { MOBILE_NAV_MAX_WIDTH, isOutsideMenu } from "../../lib/landing-nav.mjs";
+import { nextFocusIndex, FOCUSABLE_SELECTOR } from "../../lib/focus-trap.mjs";
 
 /**
  * The header menu under 760px: a button (three lines turning into an X) that opens a panel with the section links,
  * the theme switch and the dashboard button. It closes on a link, Escape, or a tap outside, locks the page scroll
- * while open, and gives focus back to the button. The panel slides in, or just appears for reduced motion (CSS).
+ * while open, keeps Tab inside the button and the panel, and gives focus back to the button. The panel slides in,
+ * or just appears for reduced motion (CSS).
  */
 export default function MobileMenu({ links }) {
   const [open, setOpen] = useState(false);
@@ -39,7 +41,15 @@ export default function MobileMenu({ links }) {
       if (e.key === "Escape") {
         e.preventDefault();
         close();
+        return;
       }
+      if (e.key !== "Tab") return;
+      // Tab cycles through the menu button and the panel, never into the locked page behind it.
+      const items = [button.current, ...(panel.current?.querySelectorAll(FOCUSABLE_SELECTOR) ?? [])].filter(Boolean);
+      const next = nextFocusIndex(items.length, items.indexOf(document.activeElement), e.shiftKey);
+      if (next === -1) return;
+      e.preventDefault();
+      items[next].focus();
     };
     const onPointer = (e) => {
       if (isOutsideMenu(e.target, panel.current, button.current)) close();

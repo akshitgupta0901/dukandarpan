@@ -24,7 +24,7 @@ const COMPARISON = [
 
 function Mark({ yes }) {
   return (
-    <svg className={`lp-mark ${yes ? "lp-mark-yes" : "lp-mark-no"}`} viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label={yes ? "Yes" : "No"}>
+    <svg className={`lp-mark ${yes ? "lp-mark-yes" : "lp-mark-no"}`} viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label={yes ? "Included" : "Not included"}>
       {yes ? <path d="m4.5 10.5 3.6 3.4 7.4-8" /> : <path d="m5.5 5.5 9 9m0-9-9 9" />}
     </svg>
   );
