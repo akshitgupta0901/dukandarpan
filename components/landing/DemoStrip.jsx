@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { Component, useEffect, useMemo, useRef, useState } from "react";
 import { useInView } from "framer-motion";
-import { m, usePrefersReducedMotion } from "./Motion";
+import { m, usePrefersReducedMotion, useCountUp } from "./Motion";
 import DemoBadge from "../DemoBadge";
 import { SPARK_WIDTH, SPARK_HEIGHT } from "../../lib/sparkline.mjs";
 import { terrainLayout } from "../../lib/geo-terrain.mjs";
@@ -25,29 +25,6 @@ class TerrainBoundary extends Component {
   render() {
     return this.state.failed ? null : this.props.children;
   }
-}
-
-/** Counts up to `target` once, the first time `active` becomes true. Shows the final number straight away for reduced motion. */
-function useCountUp(target, active, duration = 900) {
-  const reduce = usePrefersReducedMotion();
-  const [value, setValue] = useState(0); // 0 on the server and the first render, so the markup matches
-  useEffect(() => {
-    if (!active) return undefined;
-    if (reduce) {
-      setValue(target);
-      return undefined;
-    }
-    let frame;
-    const start = performance.now();
-    const tick = (now) => {
-      const t = Math.min((now - start) / duration, 1);
-      setValue(Math.round(target * (1 - Math.pow(1 - t, 3))));
-      if (t < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [target, active, reduce, duration]);
-  return value;
 }
 
 // The landing page uses one hue (clay) in four strengths instead of the dashboard's rank colours: darker means a better rank.

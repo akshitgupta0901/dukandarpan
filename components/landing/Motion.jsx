@@ -32,6 +32,33 @@ export function usePrefersReducedMotion() {
   return reduce;
 }
 
+/**
+ * Counts up from 0 to `target` once, the first time `active` becomes true, and shows the final number straight
+ * away for reduced motion. `initial` is what the server and the first render show (so the markup matches): 0 by
+ * default, or the real number where a 0 must never be seen, for example without JavaScript.
+ */
+export function useCountUp(target, active, { duration = 900, initial = 0 } = {}) {
+  const reduce = usePrefersReducedMotion();
+  const [value, setValue] = useState(initial);
+  useEffect(() => {
+    if (!active) return undefined;
+    if (reduce) {
+      setValue(target);
+      return undefined;
+    }
+    let frame;
+    const start = performance.now();
+    const tick = (now) => {
+      const t = Math.min((now - start) / duration, 1);
+      setValue(Math.round(target * (1 - Math.pow(1 - t, 3))));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target, active, reduce, duration]);
+  return value;
+}
+
 const TAGS = { div: m.div, section: m.section, h1: m.h1, h2: m.h2, p: m.p, li: m.li, article: m.article, tr: m.tr };
 
 /** Fades and slides its content in the first time it scrolls into view. */
