@@ -34,6 +34,13 @@ describe("fetchJson", () => {
     await assert.rejects(fetchJson("/x"), { message: LOAD_ERROR_MESSAGE });
   });
 
+  test("an error keeps the HTTP status and a route's machine-readable code", async () => {
+    stubFetch(new Response(JSON.stringify({ error: "tracking was stopped", code: "stopped" }), { status: 409 }));
+    await assert.rejects(fetchJson("/x"), { message: "tracking was stopped", status: 409, code: "stopped" });
+    stubFetch(new Response(JSON.stringify({ error: "nope" }), { status: 403 }));
+    await assert.rejects(fetchJson("/x"), (err) => err.status === 403 && err.code === undefined);
+  });
+
   test("a JSON { error } body from our own API is passed through", async () => {
     stubFetch(new Response(JSON.stringify({ error: "category query param is required" }), { status: 400 }));
     await assert.rejects(fetchJson("/x"), { message: "category query param is required" });

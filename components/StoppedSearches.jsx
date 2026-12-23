@@ -4,12 +4,18 @@ import { useEffect, useState } from "react";
 import { fetchJson } from "../lib/fetch-json.mjs";
 import { formatDay, formatFullDate } from "../lib/format-date.mjs";
 
+/** The server reads at most this many keys per request; a browser with more sends its newest searches' keys. */
+const MAX_KEYS = 50;
+
 /** The stopped searches this browser holds keys for (the server checks each key), or [] when there are none. */
 export async function fetchStopped(ownerKeys) {
-  if (!ownerKeys || Object.keys(ownerKeys).length === 0) return [];
+  const newest = Object.entries(ownerKeys ?? {})
+    .sort(([a], [b]) => Number(b) - Number(a))
+    .slice(0, MAX_KEYS);
+  if (newest.length === 0) return [];
   const json = await fetchJson(
     "/api/queries/stopped",
-    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ keys: ownerKeys }) },
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ keys: Object.fromEntries(newest) }) },
     "Couldn't load stopped searches"
   );
   return json.stopped;

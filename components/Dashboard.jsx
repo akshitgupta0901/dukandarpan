@@ -428,6 +428,9 @@ function DashboardView({ cronSchedule = null }) {
           },
         },
       });
+      // The Edit / Stop tracking row is gone with the search: keyboard focus goes to Undo instead of the page top.
+      // New toasts are added last, so the newest Undo is this one (another stop a moment ago has its own, older one).
+      requestAnimationFrame(() => [...document.querySelectorAll(".toast-action")].at(-1)?.focus({ preventScroll: true }));
     } catch (err) {
       toast({ message: err.message, tone: "error" });
     } finally {

@@ -195,8 +195,9 @@ There is no login, so changing a search is tied to the browser that added it ins
 - **Resume** brings a stopped search back. The browser that holds its key sees a quiet **Stopped searches** list under
   "Add a search", with Resume next to each; adding the same search text again there offers Resume too. The server only
   returns a stopped search's details for a key that checks out, so other browsers see nothing.
-- Every change is checked on the server with a constant-time compare. Keys never appear in URLs sent to the server or
-  in logs. Demo searches can't be edited or stopped. Adding a search with text that already exists doesn't change it.
+- Every change is checked on the server with a constant-time compare. The app sends keys in a request header or body,
+  never in a URL, and never logs them. Demo searches can't be edited or stopped. Adding a search with text that
+  already exists doesn't change it.
 
 Searches added before this (or in another browser) have no key in your browser. To manage one, claim it:
 
@@ -207,7 +208,8 @@ npm run query:claim -- 4 --base https://your-site    # when the dashboard isn't 
 
 It prints a link like `/dashboard#claim=<key>&query=4`. The id and `--base` can come in either order. Open it once in the browser that should manage the search: the
 key is saved there and removed from the address bar. Claiming again makes a new key, and the old one stops working.
-The key travels after `#`, which browsers never send to a server, so it can't end up in an access log.
+The key travels after `#`, which browsers never send to a server, so it can't end up in an access log. Use the link
+as printed: a `?claim=` link also works, but the key would then reach the server's request log.
 
 ## Deploying
 

@@ -7,6 +7,7 @@ import { COUNTRIES, LANGUAGES, DEFAULT_COUNTRY, DEFAULT_LANGUAGE } from "../lib/
 import { useToast } from "./Toaster";
 import { TableSkeleton } from "./Skeleton";
 import { fetchStopped } from "./StoppedSearches";
+import { parseClaim } from "../lib/owner-keys-store.mjs";
 
 const initialForm = {
   queryText: "",
@@ -47,6 +48,8 @@ export default function AddQueryForm({ onAdded, ownerKeys = {}, onResume }) {
   // Arriving from the homepage's "Check your shop" box (/dashboard?business=...&query=...): fill the form in,
   // bring it into view and focus the first field still to fill. Nothing is sent until "Add query" is pressed.
   useEffect(() => {
+    // A manage link (?claim=...&query=<id>) shares the "query" name with the homepage form: it is not a prefill.
+    if (parseClaim(window.location.search, window.location.hash)) return undefined;
     const params = parseTrackParams(window.location.search);
     if (!params) return undefined;
     setForm((f) => ({
@@ -94,6 +97,7 @@ export default function AddQueryForm({ onAdded, ownerKeys = {}, onResume }) {
 
   function updateField(name, value) {
     setForm((f) => ({ ...f, [name]: value }));
+    if (name === "queryText") setResumable(null); // the Resume offer was for the text as it was
   }
 
   async function handleSubmit(e) {
