@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import ThemeToggle from "./ThemeToggle";
 import BrandMark from "./BrandMark";
@@ -17,13 +17,16 @@ import DemoBadge from "./DemoBadge";
 import ShareOfVoice from "./ShareOfVoice";
 import WhatsAppShare from "./WhatsAppShare";
 import ViewRawButton from "./ViewRawButton";
+import OverviewStrip from "./OverviewStrip";
 import { fetchJson } from "../lib/fetch-json.mjs";
 import { findPointForAlert } from "../lib/alert-focus.mjs";
 import { parseDashboardParams, buildDashboardSearch, isHeroLink } from "../lib/dashboard-url.mjs";
+import { overviewStats } from "../lib/overview-stats.mjs";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const HIGHLIGHT_MS = 4000; // how long a chart point stays highlighted after an alert is clicked
 const STALE_AFTER_DAYS = 2;
+const ALERTS_LIMIT = 20; // the alerts list loads the newest 20; the Overview's alert count knows that
 
 /** Whole days since the newest check in `businesses`, or null if it's fresh (or nothing was ever checked). */
 function staleDaysAgo(businesses) {
@@ -33,7 +36,7 @@ function staleDaysAgo(businesses) {
   return ageMs > STALE_AFTER_DAYS * MS_PER_DAY ? Math.floor(ageMs / MS_PER_DAY) : null;
 }
 
-export default function Dashboard() {
+export default function Dashboard({ cronSchedule = null }) {
   const [categories, setCategories] = useState([]);
   const [demoCategories, setDemoCategories] = useState([]);
   const [activeCategory, setActiveCategory] = useState(null);
@@ -64,12 +67,27 @@ export default function Dashboard() {
   const [alerts, setAlerts] = useState([]);
   const [alertsLoading, setAlertsLoading] = useState(false);
   const [alertsError, setAlertsError] = useState(null);
+  const [alertsLoaded, setAlertsLoaded] = useState(false); // whether the list has loaded at least once
+  // "Now" for the Overview tiles: moves on every minute and when the tab comes back, so the next daily check
+  // and the 7-day alert window never go stale on a page left open.
+  const [now, setNow] = useState(() => Date.now());
 
   // The view lives in the address bar (?category=...&business=...). A business asked for by the URL waits here
   // until its category's list has loaded. The next address-bar write is a new history entry ("push") after a
   // click, and replaces the current one otherwise (the first load, a refresh), so back/forward step between views.
   const wantedBusinessRef = useRef(null);
   const historyModeRef = useRef("replace");
+
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    const timer = setInterval(tick, 60 * 1000);
+    const onVisible = () => document.visibilityState === "visible" && tick();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
 
   // A fresh load starts at the top. Browsers otherwise restore the old scroll position on reload, which lands
   // somewhere arbitrary once the cards have loaded. (The homepage-form link still scrolls to the Add form itself.)
@@ -101,8 +119,9 @@ export default function Dashboard() {
     setAlertsLoading(true);
     setAlertsError(null);
     try {
-      const json = await fetchJson("/api/alerts");
+      const json = await fetchJson(`/api/alerts?limit=${ALERTS_LIMIT}`);
       setAlerts(json.alerts);
+      setAlertsLoaded(true);
     } catch (err) {
       setAlertsError(err.message);
     } finally {
@@ -283,6 +302,13 @@ export default function Dashboard() {
   }
 
   const selectedBusiness = businesses.find((b) => b.id === selectedId) ?? null;
+  // The tiles wait for this business's own history, so they never show another business's numbers.
+  // An empty alerts list only means "none" once it has loaded; a failed load (even a refresh) makes the count unknown.
+  const alertsStatus = alertsError ? "error" : alertsLoaded ? "ready" : "loading";
+  const stats = useMemo(() => {
+    if (!selectedBusiness || historyFor !== selectedBusiness.id || detailLoading) return null;
+    return { now, data: overviewStats({ business: selectedBusiness, history, alerts, alertsLimit: ALERTS_LIMIT, alertsStatus, cronSchedule, now }) };
+  }, [selectedBusiness, historyFor, detailLoading, history, alerts, alertsStatus, cronSchedule, now]);
   // Sample data has no real "last checked", so it never counts toward the stale-data banner.
   const staleDays = businessesLoading ? null : staleDaysAgo(businesses.filter((b) => !b.isDemo));
 
@@ -366,6 +392,7 @@ export default function Dashboard() {
 
           {selectedBusiness && (
             <div className="dash-stack">
+              {stats && <OverviewStrip business={selectedBusiness} stats={stats.data} now={stats.now} />}
               <ShareOfVoice
                 business={selectedBusiness}
                 action={

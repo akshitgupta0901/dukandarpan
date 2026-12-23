@@ -340,6 +340,116 @@ h1.section-title {
   }
 }
 
+/* --- Overview summary tiles (components/OverviewStrip.jsx): a ledger row with hairline dividers --- */
+
+.card.stat-card {
+  padding: 0;
+}
+
+.stat-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+}
+
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 20px 22px;
+  border-left: 1px solid var(--gridline);
+}
+
+.stat-tile:first-child {
+  border-left: none;
+}
+
+.stat-label {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.stat-value,
+.stat-note {
+  margin: 0;
+}
+
+.stat-value {
+  display: flex;
+  align-items: baseline;
+  min-height: 34px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 450;
+  line-height: 1.2;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.stat-note {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.rank.rank-stat {
+  font-size: 30px;
+}
+
+.rank.rank-stat.rank-none {
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: var(--text-primary);
+}
+
+.stat-number {
+  font-size: 30px;
+}
+
+.stat-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 30px;
+}
+
+.stat-trend .icon {
+  vertical-align: 0;
+}
+
+.stat-date {
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .stat-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stat-tile {
+    padding: 16px;
+    border-left: none;
+    border-top: 1px solid var(--gridline);
+  }
+
+  .stat-tile:nth-child(-n + 2) {
+    border-top: none;
+  }
+
+  .stat-tile:nth-child(even) {
+    border-left: 1px solid var(--gridline);
+  }
+
+  /* the fifth tile ("Last checked") takes the full last row */
+  .stat-tile:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
 /* --- flat card: thin border, no shaded background --- */
 
 .card {
