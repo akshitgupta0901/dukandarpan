@@ -24,6 +24,7 @@ import { fetchJson } from "../lib/fetch-json.mjs";
 import { findPointForAlert } from "../lib/alert-focus.mjs";
 import { parseDashboardParams, buildDashboardSearch, isHeroLink } from "../lib/dashboard-url.mjs";
 import { overviewStats, nextDailyRun } from "../lib/overview-stats.mjs";
+import { RANGES, DEFAULT_RANGE, parseRange, withRange, filterHistory } from "../lib/chart-range.mjs";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const HIGHLIGHT_MS = 4000; // how long a chart point stays highlighted after an alert is clicked
@@ -90,6 +91,22 @@ function DashboardView({ cronSchedule = null }) {
   // click, and replaces the current one otherwise (the first load, a refresh), so back/forward step between views.
   const wantedBusinessRef = useRef(null);
   const historyModeRef = useRef("replace");
+  // The rank chart's range (?range=7|30|90|all, 30 days when absent). Changing it replaces the address, so the
+  // back button still steps between views, not between ranges.
+  const [range, setRange] = useState(DEFAULT_RANGE);
+  const rangeRef = useRef(range);
+  rangeRef.current = range;
+
+  useEffect(() => {
+    setRange(parseRange(new URLSearchParams(window.location.search).get("range")));
+  }, []);
+
+  function changeRange(next) {
+    const r = parseRange(next);
+    setRange(r);
+    const { pathname, search, hash } = window.location;
+    window.history.replaceState(window.history.state, "", `${pathname}${withRange(search, r)}${hash}`);
+  }
 
   useEffect(() => {
     const tick = () => setNow(Date.now());
@@ -204,7 +221,10 @@ function DashboardView({ cronSchedule = null }) {
   useEffect(() => {
     if (!focusRequest || detailLoading || historyFor !== focusRequest.businessId || selectedId !== focusRequest.businessId) return;
 
-    setHighlightAt(findPointForAlert(history, focusRequest.at));
+    const point = findPointForAlert(history, focusRequest.at);
+    // An alert older than the chosen range: widen the chart so the point can be shown.
+    if (point && !filterHistory(history, rangeRef.current).some((p) => p.checkedAt === point)) changeRange("all");
+    setHighlightAt(point);
     setFocusRequest(null);
 
     const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -245,6 +265,7 @@ function DashboardView({ cronSchedule = null }) {
   // Back/forward: show the view the address bar now describes.
   useEffect(() => {
     function onPopState() {
+      setRange(parseRange(new URLSearchParams(window.location.search).get("range")));
       if (categories.length === 0) return;
       // An address with no known category (the homepage-form link, or a bare /dashboard) means the default view.
       const parsed = parseDashboardParams(window.location.search);
@@ -392,11 +413,6 @@ function DashboardView({ cronSchedule = null }) {
                 >
                   Add a search
                 </a>
-                {demoCategories.length > 0 && demoCategories[0] !== activeCategory && (
-                  <button type="button" className="btn" onClick={() => selectCategory(demoCategories[0])}>
-                    See the demo
-                  </button>
-                )}
               </div>
             </div>
           )}
@@ -454,13 +470,25 @@ function DashboardView({ cronSchedule = null }) {
                 }
               />
               <div className="card" id="rank-history-card">
-                <h3 className="card-title">
-                  Rank history — {selectedBusiness.name}
-                </h3>
+                <div className="alerts-header">
+                  <h3 className="card-title">Rank history — {selectedBusiness.name}</h3>
+                  <div className="card-actions">
+                    <div className="segmented" role="group" aria-label="Chart range">
+                      {RANGES.map((r) => (
+                        <button key={r.value} type="button" className="segmented-option" aria-pressed={range === r.value} onClick={() => changeRange(r.value)}>
+                          {r.label}
+                        </button>
+                      ))}
+                    </div>
+                    <a className="btn btn-subtle" href={`/api/businesses/${selectedBusiness.id}/history.csv`} download>
+                      Download CSV
+                    </a>
+                  </div>
+                </div>
                 {detailLoading ? (
                   <ChartSkeleton />
                 ) : (
-                  <RankChart history={history} businessName={selectedBusiness.name} highlightAt={highlightAt} isDemo={selectedBusiness.isDemo} nextCheckAt={nextCheckAt} />
+                  <RankChart history={filterHistory(history, range)} businessName={selectedBusiness.name} highlightAt={highlightAt} isDemo={selectedBusiness.isDemo} nextCheckAt={nextCheckAt} />
                 )}
               </div>
             </div>

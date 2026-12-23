@@ -42,6 +42,11 @@ describe("changeOverDays", () => {
     assert.equal(changeOverDays(daily([4, 1, 1, 1, 1, 1, 1, 4])).kind, "same");
   });
 
+  test("a check a few minutes short of a week back is the baseline", () => {
+    const h = [{ checkedAt: at(0), position: 9 }, { checkedAt: at(1), position: 8 }, { checkedAt: new Date(T0 + 7 * DAY - 5 * 60 * 1000).toISOString(), position: 4 }];
+    assert.deepEqual(changeOverDays(h), { delta: 5, kind: "better", from: 9, to: 4, reason: null });
+  });
+
   test("moves into and out of the top 20 have no count", () => {
     assert.equal(changeOverDays(daily([null, 5, 5, 5, 5, 5, 5, 5])).kind, "entered");
     assert.equal(changeOverDays(daily([5, 5, 5, 5, 5, 5, 5, null])).kind, "left");

@@ -90,6 +90,9 @@ export default function CompetitorPanel({ data, business = null }) {
       )}
       {business && (
         <div className="panel-footer">
+          <a className="btn btn-subtle" href={`/api/businesses/${business.id}/competitors.csv`} download>
+            Download CSV
+          </a>
           <ViewRawButton business={business} />
         </div>
       )}

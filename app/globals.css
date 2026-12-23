@@ -1274,16 +1274,11 @@ a.btn {
   border-bottom: none;
 }
 
-.loading,
 .error-banner {
   font-size: 13px;
-  color: var(--text-muted);
+  color: var(--critical);
   padding: 24px 0;
   text-align: center;
-}
-
-.error-banner {
-  color: var(--critical);
 }
 
 /* "Demo data" / "Demo": quiet small capitals, not a pill. Kept to the category tab and the businesses table. */
@@ -1541,14 +1536,17 @@ a.btn {
   justify-content: flex-end;
 }
 
-.lang-toggle {
+/* Segmented choices: the advice language and the chart range */
+.lang-toggle,
+.segmented {
   display: inline-flex;
   border: 1px solid var(--border-strong);
   border-radius: 6px;
   overflow: hidden;
 }
 
-.lang-option {
+.lang-option,
+.segmented-option {
   background: transparent;
   border: none;
   color: var(--text-secondary);
@@ -1558,11 +1556,13 @@ a.btn {
   cursor: pointer;
 }
 
-.lang-option + .lang-option {
+.lang-option + .lang-option,
+.segmented-option + .segmented-option {
   border-left: 1px solid var(--border-strong);
 }
 
-.lang-option.active {
+.lang-option.active,
+.segmented-option[aria-pressed="true"] {
   background: var(--text-primary);
   color: var(--surface);
 }
@@ -1572,7 +1572,8 @@ a.btn {
   cursor: default;
 }
 
-.lang-option:focus-visible {
+.lang-option:focus-visible,
+.segmented-option:focus-visible {
   outline: 2px solid var(--clay);
   outline-offset: -2px;
 }
@@ -1593,6 +1594,8 @@ a.btn {
 
 .panel-footer {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   justify-content: flex-end;
   margin-top: 12px;
   padding-top: 10px;

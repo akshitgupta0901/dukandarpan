@@ -18,6 +18,14 @@ function ToastItem({ toast, onDismiss }) {
   const timer = useRef(null);
   const hovered = useRef(false);
   const focused = useRef(false);
+  const returnFocus = useRef(null); // where keyboard focus was before it came into the toast
+
+  // Closing a toast from its own button puts focus back where it was, so a keyboard user keeps their place.
+  const close = () => {
+    const back = returnFocus.current;
+    onDismiss(toast.id);
+    if (back && back.isConnected && typeof back.focus === "function") back.focus({ preventScroll: true });
+  };
 
   const start = useCallback(() => {
     clearTimeout(timer.current);
@@ -52,7 +60,8 @@ function ToastItem({ toast, onDismiss }) {
         hovered.current = false;
         resume();
       }}
-      onFocus={() => {
+      onFocus={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) returnFocus.current = e.relatedTarget;
         focused.current = true;
         pause();
       }}
@@ -69,13 +78,13 @@ function ToastItem({ toast, onDismiss }) {
           className="toast-action"
           onClick={() => {
             toast.action.onClick();
-            onDismiss(toast.id);
+            close();
           }}
         >
           {toast.action.label}
         </button>
       )}
-      <button type="button" className="toast-close" aria-label="Dismiss" onClick={() => onDismiss(toast.id)}>
+      <button type="button" className="toast-close" aria-label="Dismiss" onClick={close}>
         <Icon name="cross" size={14} />
       </button>
     </div>

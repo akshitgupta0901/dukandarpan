@@ -44,6 +44,8 @@ export default function RawDataModal({ businessId, businessName, onClose }) {
   const [active, setActive] = useState(0);
   const [showAll, setShowAll] = useState(false);
   const toast = useToast();
+  // The toast sits outside this dialog; a status line inside it makes sure screen readers in the dialog hear it too.
+  const [copyStatus, setCopyStatus] = useState("");
   const tabRefs = useRef([]);
 
   useEffect(() => {
@@ -64,6 +66,7 @@ export default function RawDataModal({ businessId, businessName, onClose }) {
   function selectTab(index) {
     setActive(index);
     setShowAll(false);
+    setCopyStatus("");
   }
 
   // Roving tabindex, per the WAI-ARIA tabs pattern: arrows/Home/End move between tabs.
@@ -76,8 +79,10 @@ export default function RawDataModal({ businessId, businessName, onClose }) {
   }
 
   async function handleCopy() {
-    if (await copyText(text)) toast({ message: `Copied the ${tab.label} JSON`, tone: "success" });
-    else toast({ message: "Couldn't copy. Select the text and copy it by hand.", tone: "error" });
+    const copied = await copyText(text);
+    const message = copied ? `Copied the ${tab.label} JSON` : "Couldn't copy. Select the text and copy it by hand.";
+    setCopyStatus(message);
+    toast({ message, tone: copied ? "success" : "error" });
   }
 
   return (
@@ -126,6 +131,9 @@ export default function RawDataModal({ businessId, businessName, onClose }) {
                     <button type="button" className="btn btn-subtle" onClick={handleCopy}>
                       Copy JSON
                     </button>
+                    <span className="sr-only" role="status">
+                      {copyStatus}
+                    </span>
                   </div>
 
                   <pre className="json-view" tabIndex={0} aria-label={`${tab.label} JSON response`}>
