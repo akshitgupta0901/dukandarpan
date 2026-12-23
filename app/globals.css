@@ -2199,6 +2199,69 @@ a.btn {
   border-color: var(--border-strong);
 }
 
+/* scan history: the pickers, and compare mode's cells coloured by change (the change is also written in each cell) */
+.geo-pickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin: 0 0 16px;
+}
+
+.geo-pickers .field {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.geo-pickers select {
+  width: 100%;
+}
+
+.geo-compare-note {
+  margin: -6px 0 14px;
+  text-align: left;
+}
+
+.geo-change {
+  font-size: 13px;
+  color: var(--text-primary);
+  border-color: transparent;
+}
+
+.geo-change-better {
+  background: color-mix(in srgb, var(--trend-up) 24%, var(--surface));
+}
+
+.geo-change-new {
+  background: color-mix(in srgb, var(--trend-up) 45%, var(--surface));
+}
+
+.geo-change-worse {
+  background: color-mix(in srgb, var(--trend-down) 22%, var(--surface));
+}
+
+.geo-change-lost {
+  background: color-mix(in srgb, var(--trend-down) 42%, var(--surface));
+}
+
+.geo-change-same {
+  background: transparent;
+  border-color: var(--border-strong);
+  color: var(--text-secondary);
+}
+
+.geo-change-unknown {
+  background: transparent;
+  border-color: var(--border-strong);
+  border-style: dashed;
+  color: var(--text-muted);
+}
+
+.geo-swatch.geo-change-same,
+.geo-swatch.geo-change-better,
+.geo-swatch.geo-change-worse {
+  border-color: var(--border-strong);
+}
+
 .geo-summary {
   font-size: 14px;
   font-weight: 600;

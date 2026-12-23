@@ -1,6 +1,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { generateDemoGeoScan } from "../lib/demo-geo-scan.mjs";
+import { generateDemoGeoScan, generateDemoScanHistory, DEMO_SCAN_GAP_DAYS } from "../lib/demo-geo-scan.mjs";
+import { compareScans } from "../lib/geo-scan-compare.mjs";
 import { generateDemoData, HERO_NAME } from "../lib/demo-data.mjs";
 import { summarizeGrid } from "../lib/geo-grid.mjs";
 
@@ -63,5 +64,28 @@ describe("generateDemoGeoScan", () => {
     assert.equal(generateDemoGeoScan({ ...input, size: 3 }).points.length, 9);
     assert.equal(generateDemoGeoScan({ ...input, size: 7 }).points.length, 49);
     assert.throws(() => generateDemoGeoScan({ ...input, size: 4 }), /size must be one of/);
+  });
+});
+
+describe("generateDemoScanHistory", () => {
+  const endTime = "2026-11-03T00:00:00.000Z";
+  const history = generateDemoScanHistory({ ...input, endTime });
+  const asScan = ({ scan }) => ({ gridSize: scan.size, radiusM: scan.radiusM, centerLat: scan.center.lat, centerLng: scan.center.lng, points: scan.points });
+
+  test("two scans, oldest first, two weeks apart, the latest matching the single demo scan", () => {
+    assert.equal(history.length, 2);
+    assert.equal(history[1].createdAt, endTime);
+    assert.equal(Date.parse(history[1].createdAt) - Date.parse(history[0].createdAt), DEMO_SCAN_GAP_DAYS * 24 * 60 * 60 * 1000);
+    assert.deepEqual(history[1].scan, generateDemoGeoScan(input));
+    assert.deepEqual(generateDemoScanHistory({ ...input, endTime }), history, "deterministic");
+  });
+
+  test("they can be compared, and the change is mixed: mostly better, worse in the far east", () => {
+    const out = compareScans(asScan(history[0]), asScan(history[1]));
+    assert.equal(out.ok, true);
+    assert.ok(out.counts.better > out.counts.worse, `better ${out.counts.better}, worse ${out.counts.worse}`);
+    assert.ok(out.counts.worse + out.counts.lost >= 1, "something got worse");
+    const east = out.cells.filter((c) => c.col === 4);
+    assert.ok(east.some((c) => c.status === "worse" || c.status === "lost"));
   });
 });

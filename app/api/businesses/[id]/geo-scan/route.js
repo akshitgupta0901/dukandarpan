@@ -13,17 +13,22 @@ function parseId(id) {
 }
 
 /**
- * GET /api/businesses/:id/geo-scan
- * The latest stored geo-grid scan for the business (or null), the options for a new one, and how long
- * until a new one is allowed. Reads stored data only: no search, no credits.
+ * GET /api/businesses/:id/geo-scan[?scan=<scanId>]
+ * The latest stored geo-grid scan for the business (or null), or the one asked for with ?scan= (it must
+ * belong to this business), plus the options for a new one and how long until a new one is allowed.
+ * Reads stored data only: no search, no credits.
  */
-export async function GET(_request, { params }) {
+export async function GET(request, { params }) {
   const businessId = parseId((await params).id);
   if (businessId === null) return NextResponse.json({ error: "invalid business id" }, { status: 400 });
+  const scanParam = new URL(request.url).searchParams.get("scan");
+  const scanId = scanParam === null ? null : /^\d{1,15}$/.test(scanParam) ? Number(scanParam) : NaN;
+  if (Number.isNaN(scanId)) return NextResponse.json({ error: "invalid scan id" }, { status: 400 });
 
   try {
-    const result = await loadGeoScan(businessId);
+    const result = await loadGeoScan(businessId, { scanId });
     if (result.kind === "no_business") return NextResponse.json({ error: `No business with id ${businessId}` }, { status: 404 });
+    if (result.kind === "no_scan") return NextResponse.json({ error: `No scan ${scanId} for this business` }, { status: 404 });
     if (result.kind === "untracked") {
       return NextResponse.json(
         { error: `${result.business.name} isn't tracked on any query, so there is nothing to scan.` },

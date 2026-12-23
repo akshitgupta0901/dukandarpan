@@ -1,6 +1,6 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { buildGeoScanView, loadGeoScan } from "../lib/geo-scan-data.mjs";
+import { buildGeoScanView, loadGeoScan, listGeoScans } from "../lib/geo-scan-data.mjs";
 
 const HOUR = 60 * 60 * 1000;
 const NOW = Date.parse("2026-11-03T10:00:00Z");
@@ -111,5 +111,55 @@ describe("loadGeoScan", () => {
     const r = await loadGeoScan(7, { sql, now: NOW });
     assert.equal(r.view.scan, null);
     assert.ok(!sql.seen.some((q) => /FROM geo_scan_points/.test(q.text)));
+  });
+});
+
+describe("loadGeoScan with a scan id (the scan picker)", () => {
+  test("loads that scan, asking only for one that belongs to this business", async () => {
+    const sql = fakeSql([
+      [/FROM businesses/, [business]],
+      [/FROM tracking/, [{ queryText: "cafe", isDemo: false }]],
+      [/FROM geo_scans\s+WHERE business_id = \? AND id = \?/, (values) => (values[0] === 7 && values[1] === 4 ? [scanRow] : [])],
+      [/FROM geo_scan_points/, pointRows],
+      [/max\(created_at\)/, [{ lastScanAt: null }]],
+    ]);
+    const r = await loadGeoScan(7, { sql, now: NOW, scanId: 4 });
+    assert.equal(r.kind, "ok");
+    assert.equal(r.view.scan.id, 4);
+    assert.deepEqual(sql.seen.find((q) => /AND id = \?/.test(q.text)).values, [7, 4]);
+  });
+
+  test("another business's scan, or one that doesn't exist, is no_scan", async () => {
+    const sql = fakeSql([
+      [/FROM businesses/, [business]],
+      [/FROM tracking/, [{ queryText: "cafe", isDemo: false }]],
+      [/AND id = \?/, []],
+    ]);
+    const r = await loadGeoScan(7, { sql, now: NOW, scanId: 99 });
+    assert.equal(r.kind, "no_scan");
+    assert.ok(!sql.seen.some((q) => /FROM geo_scan_points/.test(q.text)));
+  });
+});
+
+describe("listGeoScans", () => {
+  test("every scan for the business, newest first, read with SELECTs only", async () => {
+    const sql = fakeSql([
+      [/FROM businesses/, [business]],
+      [
+        /FROM geo_scans s/,
+        [
+          { id: 9, createdAt: "2026-11-02T10:00:00Z", gridSize: 5, radiusM: 1500, centerLat: 12.968, centerLng: 79.1503, isDemo: true, measured: "25", top3: "6", avgRank: "7.25" },
+          { id: 4, createdAt: "2026-10-19T10:00:00Z", gridSize: 5, radiusM: 1500, centerLat: 12.968, centerLng: 79.1503, isDemo: true, measured: "25", top3: "3", avgRank: null },
+        ],
+      ],
+    ]);
+    const scans = await listGeoScans(7, { sql });
+    assert.deepEqual(scans.map((x) => [x.id, x.top3Share, x.avgRank]), [[9, 0.24, 7.3], [4, 0.12, null]]);
+    assert.ok(sql.seen.every((q) => /^\s*SELECT/i.test(q.text)));
+    assert.match(sql.seen[1].text, /NOT p\.failed/, "failed points are left out of the share and the average");
+  });
+
+  test("unknown business is null", async () => {
+    assert.equal(await listGeoScans(1, { sql: fakeSql([[/FROM businesses/, []]]) }), null);
   });
 });

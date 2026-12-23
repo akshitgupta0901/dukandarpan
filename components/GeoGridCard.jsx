@@ -8,7 +8,8 @@ import { useResolvedTheme } from "./useResolvedTheme";
 import { webglAvailable } from "./webgl";
 import { gridCredits } from "../lib/geo-grid.mjs";
 import { formatScanWait } from "../lib/scan-wait.mjs";
-import { formatDayTime, formatFullDate } from "../lib/format-date.mjs";
+import { formatDay, formatDayTime, formatFullDate } from "../lib/format-date.mjs";
+import { compareScans, changeCell } from "../lib/geo-scan-compare.mjs";
 import { useToast } from "./Toaster";
 import { GridSkeleton } from "./Skeleton";
 import {
@@ -37,6 +38,27 @@ class TerrainBoundary extends Component {
   render() {
     return this.state.failed ? null : this.props.children;
   }
+}
+
+// Compare mode: each point coloured by how the rank changed, and the change written in the cell.
+const CHANGE_LEGEND = [
+  { status: "better", text: "Better, places gained (+3)" },
+  { status: "same", text: "Same (0)" },
+  { status: "worse", text: "Worse, places lost (-2)" },
+  { status: "new", text: "Newly in top 20" },
+  { status: "lost", text: "Lost from top 20" },
+  { status: "unknown", text: "Could not be compared (n/a)" },
+];
+
+/**
+ * "23 Dec · 5 × 5 · top 3: 16% · avg #6.2" for the scan pickers: date and grid size first, so a phone that
+ * cuts the end off still shows which scan it is. The area is shown above the grid.
+ */
+function scanOptionLabel(item) {
+  const parts = [formatDay(item.createdAt), `${item.gridSize} × ${item.gridSize}`];
+  if (item.top3Share !== null) parts.push(`top 3: ${Math.round(item.top3Share * 100)}%`);
+  if (item.avgRank !== null) parts.push(`avg #${item.avgRank}`);
+  return parts.join(" · ");
 }
 
 // One clay colour, darker means a better rank (lib/rank-badge.mjs, TONE_BAND). Every cell also shows its rank.
@@ -68,6 +90,13 @@ export default function GeoGridCard({ business }) {
   const [running, setRunning] = useState(false);
   const [runError, setRunError] = useState(null);
   const toast = useToast();
+  // Scan history: every stored scan, the one shown (null = the newest) and the one it is compared with.
+  const [scans, setScans] = useState([]);
+  const [scanId, setScanId] = useState(null);
+  const [compareId, setCompareId] = useState(null);
+  const [compareScan, setCompareScan] = useState(null);
+  const [compareError, setCompareError] = useState(null);
+  const loadRequest = useRef(0); // only the newest load may update the card (a slow older response is dropped)
   const cellRefs = useRef(new Map());
   const focusAfterSelect = useRef(false);
   // "flat" on the server and the first render, then whatever suits the device (lib/geo-terrain.mjs).
@@ -126,9 +155,12 @@ export default function GeoGridCard({ business }) {
   }, [viewMode, view]);
 
   const load = useCallback(
-    async ({ firstLoad = false } = {}) => {
+    async ({ firstLoad = false, id = null } = {}) => {
+      const request = ++loadRequest.current;
       try {
-        const json = await fetchJson(`/api/businesses/${business.id}/geo-scan`, undefined, "Couldn't load the local grid, try again");
+        const query = id === null ? "" : `?scan=${id}`;
+        const json = await fetchJson(`/api/businesses/${business.id}/geo-scan${query}`, undefined, "Couldn't load the local grid, try again");
+        if (request !== loadRequest.current) return true; // a newer pick is on its way
         setView(json);
         setLoadError(null);
         if (firstLoad) {
@@ -137,16 +169,58 @@ export default function GeoGridCard({ business }) {
         }
         // Start on the middle point of the scan, the one at the tracked location.
         setSelected(json.scan ? middle(json.scan.gridSize) : null);
+        return true;
       } catch (err) {
+        if (request !== loadRequest.current) return true;
         setLoadError(err.message);
+        return false;
       }
     },
     [business.id]
   );
 
+  const loadScans = useCallback(async () => {
+    try {
+      const json = await fetchJson(`/api/businesses/${business.id}/geo-scans`);
+      setScans(json.scans);
+    } catch {
+      setScans([]); // the pickers are an extra: without the list the card still shows the newest scan
+    }
+  }, [business.id]);
+
   useEffect(() => {
     load({ firstLoad: true });
-  }, [load]);
+    loadScans();
+  }, [load, loadScans]);
+
+  async function pickScan(id) {
+    const shown = view?.scan?.id ?? null;
+    setScanId(id);
+    if (id === compareId) setCompareId(null);
+    // If that scan can't be loaded, the picker goes back to the scan still on screen.
+    if (!(await load({ id }))) setScanId(shown);
+  }
+
+  // The scan to compare with is loaded on its own (stored data only); the diff is worked out below.
+  useEffect(() => {
+    if (compareId === null) {
+      setCompareScan(null);
+      setCompareError(null);
+      return undefined;
+    }
+    let cancelled = false;
+    setCompareScan(null);
+    fetchJson(`/api/businesses/${business.id}/geo-scan?scan=${compareId}`, undefined, "Couldn't load that scan, try again")
+      .then((json) => {
+        if (cancelled) return;
+        setCompareScan(json.scan);
+        setCompareError(null);
+      })
+      .catch((err) => !cancelled && setCompareError(err.message));
+    return () => {
+      cancelled = true;
+    };
+  }, [business.id, compareId]);
 
   // After an arrow key, move keyboard focus to the newly selected cell.
   useEffect(() => {
@@ -171,7 +245,10 @@ export default function GeoGridCard({ business }) {
       );
       const failed = result.failedPoints > 0 ? ` · ${result.failedPoints} point${result.failedPoints === 1 ? "" : "s"} could not be checked` : "";
       toast({ message: `Scan finished · used ${result.searchCalls} search credit${result.searchCalls === 1 ? "" : "s"}${failed}`, tone: "success" });
-      await load();
+      // Show the new scan, newest first in the pickers, with no comparison.
+      setScanId(null);
+      setCompareId(null);
+      await Promise.all([load(), loadScans()]);
     } catch (err) {
       setRunError(err.message);
       toast({ message: `The scan didn't run: ${err.message}`, tone: "error" });
@@ -199,7 +276,18 @@ export default function GeoGridCard({ business }) {
   const scan = view?.scan ?? null;
   const selectedPoint = scan && selected ? scan.points.find((p) => p.row === selected.row && p.col === selected.col) : null;
   const cells = useMemo(() => (scan ? terrainLayout(scan.points, scan.gridSize) : []), [scan]);
-  const show3d = viewMode === "3d" && can3d;
+  // Changes always read from the older scan to the newer one, whichever of the two is shown.
+  const comparison = useMemo(() => {
+    if (!scan || !compareScan) return null;
+    const [older, newer] = Date.parse(compareScan.createdAt) <= Date.parse(scan.createdAt) ? [compareScan, scan] : [scan, compareScan];
+    const result = compareScans(older, newer);
+    if (!result.ok) return result;
+    // The grid shows the selected scan's points; key the changes by point for it.
+    return { ...result, older, newer, byKey: new Map(result.cells.map((c) => [`${c.row}:${c.col}`, c])) };
+  }, [scan, compareScan]);
+  const comparing = Boolean(comparison?.ok);
+  // Comparing is a flat view: the coloured changes are drawn on the 2D grid.
+  const show3d = viewMode === "3d" && can3d && !comparing;
 
   useEffect(() => {
     if (!show3d) setReady3d(false);
@@ -229,6 +317,40 @@ export default function GeoGridCard({ business }) {
         </p>
       )}
 
+      {scan && scans.length > 1 && (
+        <div className="geo-pickers">
+          <div className="field">
+            <label htmlFor={`geo-scan-${business.id}`}>Scan</label>
+            <select id={`geo-scan-${business.id}`} value={scanId ?? scans[0].id} onChange={(e) => pickScan(Number(e.target.value))}>
+              {scans.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {scanOptionLabel(item)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor={`geo-compare-${business.id}`}>Compare with</label>
+            <select
+              id={`geo-compare-${business.id}`}
+              value={compareId ?? ""}
+              onChange={(e) => setCompareId(e.target.value === "" ? null : Number(e.target.value))}
+            >
+              <option value="">No comparison</option>
+              {scans
+                .filter((item) => item.id !== scan.id)
+                .map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {scanOptionLabel(item)}
+                  </option>
+                ))}
+            </select>
+          </div>
+        </div>
+      )}
+      {compareError && <p className="inline-error geo-compare-note">{compareError}</p>}
+      {comparison && !comparison.ok && <p className="note geo-compare-note">{comparison.reason}</p>}
+
       {scan && (
         <div className="geo-layout">
           <div className="geo-map">
@@ -236,7 +358,7 @@ export default function GeoGridCard({ business }) {
               <p className="geo-caption">
                 North is {show3d ? "at the back" : "up"} · {scan.gridSize} × {scan.gridSize} points · {formatRadius(scan.radiusM)} each way from the centre
               </p>
-              {can3d && (
+              {can3d && !comparing && (
                 <div className="geo-view-toggle" role="group" aria-label="How to show the grid">
                   <button type="button" aria-pressed={!show3d} onClick={() => pickView("flat")}>
                     Flat
@@ -281,6 +403,8 @@ export default function GeoGridCard({ business }) {
                 aria-label="Your rank at each point of the scanned area, north at the top. Use the arrow keys to move between points."
               >
                 {scan.points.map((p) => {
+                  const change = comparing ? comparison.byKey.get(`${p.row}:${p.col}`) ?? { status: "unknown" } : null;
+                  const shown = change ? changeCell(change) : null;
                   const cell = heatmapCell(p);
                   const isSelected = selected?.row === p.row && selected?.col === p.col;
                   return (
@@ -291,34 +415,51 @@ export default function GeoGridCard({ business }) {
                         if (el) cellRefs.current.set(`${p.row}:${p.col}`, el);
                         else cellRefs.current.delete(`${p.row}:${p.col}`);
                       }}
-                      className={`geo-cell geo-cell-${cell.tone}`}
+                      className={change ? `geo-cell geo-change geo-change-${change.status}` : `geo-cell geo-cell-${cell.tone}`}
                       style={{ "--d": Math.hypot(p.row - (scan.gridSize - 1) / 2, p.col - (scan.gridSize - 1) / 2).toFixed(2) }}
                       aria-pressed={isSelected}
-                      aria-label={cellAriaLabel(p, scan.gridSize)}
+                      aria-label={shown ? `Row ${p.row + 1} of ${scan.gridSize}, column ${p.col + 1}: ${shown.label}` : cellAriaLabel(p, scan.gridSize)}
                       tabIndex={isSelected ? 0 : -1}
                       onClick={() => setSelected({ row: p.row, col: p.col })}
                       onKeyDown={(e) => onCellKeyDown(e, p, scan.gridSize)}
                     >
-                      {cell.text}
+                      {shown ? shown.text : cell.text}
                     </button>
                   );
                 })}
               </div>
             )}
-            <ul className="geo-legend" aria-label="Colour key">
-              {LEGEND.map((item) => (
-                <li key={item.tone} className="geo-legend-item">
-                  <span className={`geo-swatch geo-cell-${item.tone}`} aria-hidden="true" />
-                  {item.text}
-                </li>
-              ))}
-            </ul>
+            {comparing ? (
+              <ul className="geo-legend" aria-label="Colour key for the changes">
+                {CHANGE_LEGEND.map((item) => (
+                  <li key={item.status} className="geo-legend-item">
+                    <span className={`geo-swatch geo-change-${item.status}`} aria-hidden="true" />
+                    {item.text}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <ul className="geo-legend" aria-label="Colour key">
+                {LEGEND.map((item) => (
+                  <li key={item.tone} className="geo-legend-item">
+                    <span className={`geo-swatch geo-cell-${item.tone}`} aria-hidden="true" />
+                    {item.text}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <div className="geo-detail" aria-live="polite">
-            {scan.summaryText && <p className="geo-summary">{scan.summaryText}</p>}
+            {comparing ? (
+              <p className="geo-summary">
+                {formatDay(comparison.older.createdAt)} to {formatDay(comparison.newer.createdAt)}: {comparison.summary}
+              </p>
+            ) : (
+              scan.summaryText && <p className="geo-summary">{scan.summaryText}</p>
+            )}
             <p className="note">
-              {scan.isDemo ? "Sample scan, generated for the demo." : <>Scanned <span title={formatFullDate(scan.createdAt)}>{formatDayTime(scan.createdAt)}</span>.</>}
+              {scan.isDemo ? <>Sample scan for <span title={formatFullDate(scan.createdAt)}>{formatDay(scan.createdAt)}</span>, generated for the demo.</> : <>Scanned <span title={formatFullDate(scan.createdAt)}>{formatDayTime(scan.createdAt)}</span>.</>}
             </p>
             {selectedPoint && (
               <>
@@ -327,6 +468,12 @@ export default function GeoGridCard({ business }) {
                 </h4>
                 <p className="note">{formatCoords(selectedPoint.lat, selectedPoint.lng)}</p>
                 <p className="geo-detail-text">{describeCell(selectedPoint)}</p>
+                {comparing && comparison.byKey.get(`${selectedPoint.row}:${selectedPoint.col}`) && (
+                  <p className="geo-detail-text">
+                    {formatDay(comparison.older.createdAt)} to {formatDay(comparison.newer.createdAt)}:{" "}
+                    {changeCell(comparison.byKey.get(`${selectedPoint.row}:${selectedPoint.col}`)).label}.
+                  </p>
+                )}
                 {listingsAtPoint(selectedPoint).length > 0 && (
                   <ul className="geo-listings">
                     {listingsAtPoint(selectedPoint).map((entry) => (

@@ -18,7 +18,8 @@
  */
 import { sql } from "../lib/db.mjs";
 import { generateDemoData, deriveDemoAlerts, HERO_NAME } from "../lib/demo-data.mjs";
-import { generateDemoGeoScan } from "../lib/demo-geo-scan.mjs";
+import { generateDemoScanHistory } from "../lib/demo-geo-scan.mjs";
+import { compareScans } from "../lib/geo-scan-compare.mjs";
 import { summarizeGrid, describeSummary } from "../lib/geo-grid.mjs";
 import { DEMO_CATEGORY } from "../lib/demo.mjs";
 
@@ -34,11 +35,14 @@ function chunk(items, size) {
   return out;
 }
 
-function demoScanFor(data) {
-  return generateDemoGeoScan({
+/** The demo's two geo-grid scans (two weeks apart, so "Compare with" has something to show), oldest first. */
+function demoScansFor(data) {
+  const lastDay = data.days[data.days.length - 1];
+  return generateDemoScanHistory({
     center: { lat: data.query.lat, lng: data.query.lng },
-    listings: data.days[data.days.length - 1].payload.local_results,
+    listings: lastDay.payload.local_results,
     heroName: HERO_NAME,
+    endTime: lastDay.checkedAt,
   });
 }
 
@@ -58,8 +62,12 @@ function summarize(data, alerts) {
         `organic rank on ${s.filter((x) => x.organicPosition).length} of ${s.length} day(s)`
     );
   }
-  const scan = demoScanFor(data);
-  lines.push(`Local grid: ${scan.size} x ${scan.size} demo scan for ${HERO_NAME}. ${describeSummary(summarizeGrid(scan.points))}`);
+  const scans = demoScansFor(data);
+  for (const { createdAt, scan } of scans) {
+    lines.push(`Local grid: ${scan.size} x ${scan.size} demo scan for ${HERO_NAME} on ${createdAt.slice(0, 10)}. ${describeSummary(summarizeGrid(scan.points))}`);
+  }
+  const [older, latest] = scans.map(({ scan }) => ({ gridSize: scan.size, radiusM: scan.radiusM, centerLat: scan.center.lat, centerLng: scan.center.lng, points: scan.points }));
+  lines.push(`  Compared: ${compareScans(older, latest).summary}`);
   lines.push(`Alerts: ${alerts.length}`);
   for (const a of alerts) lines.push(`  day ${a.dayIndex}: ${a.businessName} ${a.message}`);
   return lines.join("\n");
@@ -168,26 +176,26 @@ async function main() {
     );
   }
 
-  // The demo geo-grid scan for the hero (needs migration 0013). Not fatal: without it the Local grid card just has no scan.
+  // The demo geo-grid scans for the hero (needs migration 0013). Not fatal: without them the Local grid card just has no scan.
   try {
-    const scan = demoScanFor(data);
-    const lastDay = data.days[data.days.length - 1];
-    const [scanRow] = await sql`
-      INSERT INTO geo_scans (query_id, business_id, center_lat, center_lng, grid_size, radius_m, is_demo, created_at)
-      VALUES (${query.id}, ${businessIds[HERO_NAME]}, ${scan.center.lat}, ${scan.center.lng}, ${scan.size}, ${scan.radiusM}, true, ${lastDay.checkedAt}::timestamptz)
-      RETURNING id
-    `;
-    await sql.transaction(
-      scan.points.map(
-        (p) => sql`
-          INSERT INTO geo_scan_points (scan_id, row_idx, col_idx, lat, lng, position, found, failed, top_json)
-          VALUES (${scanRow.id}, ${p.row}, ${p.col}, ${p.lat}, ${p.lng}, ${p.position}, ${p.found}, ${p.failed}, ${JSON.stringify(p.top)}::jsonb)
-        `
-      )
-    );
-    console.log(`Stored a ${scan.size} x ${scan.size} demo geo-grid scan for ${HERO_NAME}.`);
+    for (const { createdAt, scan } of demoScansFor(data)) {
+      const [scanRow] = await sql`
+        INSERT INTO geo_scans (query_id, business_id, center_lat, center_lng, grid_size, radius_m, is_demo, created_at)
+        VALUES (${query.id}, ${businessIds[HERO_NAME]}, ${scan.center.lat}, ${scan.center.lng}, ${scan.size}, ${scan.radiusM}, true, ${createdAt}::timestamptz)
+        RETURNING id
+      `;
+      await sql.transaction(
+        scan.points.map(
+          (p) => sql`
+            INSERT INTO geo_scan_points (scan_id, row_idx, col_idx, lat, lng, position, found, failed, top_json)
+            VALUES (${scanRow.id}, ${p.row}, ${p.col}, ${p.lat}, ${p.lng}, ${p.position}, ${p.found}, ${p.failed}, ${JSON.stringify(p.top)}::jsonb)
+          `
+        )
+      );
+      console.log(`Stored a ${scan.size} x ${scan.size} demo geo-grid scan for ${HERO_NAME} (${createdAt.slice(0, 10)}).`);
+    }
   } catch (err) {
-    console.warn(`Could not store the demo geo-grid scan (${err.message}). Run npm run db:migrate, then seed again.`);
+    console.warn(`Could not store the demo geo-grid scans (${err.message}). Run npm run db:migrate, then seed again.`);
   }
 
   // Pre-fill the recommendation card. A failure here is not fatal: the card still has its button.
