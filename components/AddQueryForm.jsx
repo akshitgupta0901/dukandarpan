@@ -6,6 +6,7 @@ import { parseTrackParams } from "../lib/track-params.mjs";
 import { COUNTRIES, LANGUAGES, DEFAULT_COUNTRY, DEFAULT_LANGUAGE } from "../lib/locales.mjs";
 import { useToast } from "./Toaster";
 import { TableSkeleton } from "./Skeleton";
+import { fetchStopped } from "./StoppedSearches";
 
 const initialForm = {
   queryText: "",
@@ -16,10 +17,11 @@ const initialForm = {
   businessNames: "",
 };
 
-export default function AddQueryForm({ onAdded }) {
+export default function AddQueryForm({ onAdded, ownerKeys = {}, onResume }) {
   const [form, setForm] = useState(initialForm);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null); // shown next to the button as well as in a toast
+  const [resumable, setResumable] = useState(null); // a stopped search with this text that this browser may resume
   const [existingQueries, setExistingQueries] = useState([]);
   const [loadingQueries, setLoadingQueries] = useState(true);
   const [prefilled, setPrefilled] = useState(false);
@@ -98,6 +100,7 @@ export default function AddQueryForm({ onAdded }) {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
+    setResumable(null);
 
     const businessNames = form.businessNames
       .split("\n")
@@ -122,14 +125,27 @@ export default function AddQueryForm({ onAdded }) {
         "Couldn't add the query, try again"
       );
       const count = json.businessesAdded.length;
+      const businesses = count ? ` with ${count} business${count === 1 ? "" : "es"}` : "";
       toast({
-        message: `Search added: "${json.query.queryText}" (${json.query.category})${count ? ` with ${count} business${count === 1 ? "" : "es"}` : ""}`,
+        message: json.created
+          ? `Search added: "${json.query.queryText}" (${json.query.category})${businesses}. This browser can edit or stop it.`
+          : `"${json.query.queryText}" was already tracked${count ? `: added ${count} business${count === 1 ? "" : "es"} to it` : ""}. Its owner's settings are unchanged.`,
         tone: "success",
       });
       setForm(initialForm);
       loadQueries();
-      onAdded?.();
+      // The parent keeps the owner key (sent only now, only for a new search) in this browser.
+      onAdded?.(json);
     } catch (err) {
+      // Text of a search this browser stopped: offer Resume instead of only an error (the server checks the key).
+      if (err.code === "stopped") {
+        const norm = (v) => String(v ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+        const mine = (await fetchStopped(ownerKeys).catch(() => [])).find((q) => norm(q.queryText) === norm(form.queryText));
+        if (mine) {
+          setResumable(mine);
+          return;
+        }
+      }
       setError(err.message);
       toast({ message: `Couldn't add the search: ${err.message}`, tone: "error" });
     } finally {
@@ -217,6 +233,23 @@ export default function AddQueryForm({ onAdded }) {
             {submitting ? "Adding…" : "Add query"}
           </button>
           {error && <span className="form-message error">{error}</span>}
+          {resumable && (
+            <span className="form-message resume-offer" role="status">
+              You stopped tracking &ldquo;{resumable.queryText}&rdquo; in this browser.{" "}
+              <button
+                type="button"
+                className="btn btn-subtle"
+                onClick={async () => {
+                  if (await onResume?.(resumable)) {
+                    setResumable(null);
+                    setForm(initialForm);
+                  }
+                }}
+              >
+                Resume it
+              </button>
+            </span>
+          )}
         </div>
       </form>
 

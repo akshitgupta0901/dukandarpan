@@ -18,13 +18,16 @@ import ShareOfVoice from "./ShareOfVoice";
 import WhatsAppShare from "./WhatsAppShare";
 import ViewRawButton from "./ViewRawButton";
 import OverviewStrip from "./OverviewStrip";
-import { ToastProvider } from "./Toaster";
+import { ToastProvider, useToast } from "./Toaster";
+import EditSearchModal from "./EditSearchModal";
+import StoppedSearches from "./StoppedSearches";
 import { TableSkeleton, ChartSkeleton, TilesSkeleton, ListSkeleton, GridSkeleton } from "./Skeleton";
 import { fetchJson } from "../lib/fetch-json.mjs";
 import { findPointForAlert } from "../lib/alert-focus.mjs";
 import { parseDashboardParams, buildDashboardSearch, isHeroLink } from "../lib/dashboard-url.mjs";
 import { overviewStats, nextDailyRun, alertsSince } from "../lib/overview-stats.mjs";
 import { RANGES, DEFAULT_RANGE, parseRange, withRange, filterHistory } from "../lib/chart-range.mjs";
+import { OWNER_KEYS_STORAGE_KEY, parseOwnerKeys, withOwnerKey, ownerKeyFor, parseClaim, withoutClaim } from "../lib/owner-keys-store.mjs";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const HIGHLIGHT_MS = 4000; // how long a chart point stays highlighted after an alert is clicked
@@ -48,7 +51,32 @@ export default function Dashboard(props) {
   );
 }
 
+function readOwnerKeys() {
+  try {
+    return parseOwnerKeys(localStorage.getItem(OWNER_KEYS_STORAGE_KEY));
+  } catch {
+    return {}; // storage can be blocked; this browser then manages nothing
+  }
+}
+
+function saveOwnerKeys(keys) {
+  try {
+    localStorage.setItem(OWNER_KEYS_STORAGE_KEY, JSON.stringify(keys));
+  } catch {
+    // storage can be blocked: the key then lasts for this visit only
+  }
+}
+
 function DashboardView({ cronSchedule = null }) {
+  const toast = useToast();
+  // Owner keys this browser holds ({ queryId: key }): the searches it may edit or stop (lib/owner-keys-store.mjs).
+  const [ownerKeys, setOwnerKeys] = useState({});
+  const [editing, setEditing] = useState(false);
+  const [managing, setManaging] = useState(false);
+  const [stoppedKey, setStoppedKey] = useState(0); // reloads the "Stopped searches" list
+  const [resumingId, setResumingId] = useState(null);
+  const categoriesRef = useRef([]); // the latest category list, for Stop tracking / Undo
+  const activeCategoryRef = useRef(null);
   const [categories, setCategories] = useState([]);
   const [demoCategories, setDemoCategories] = useState([]);
   const [activeCategory, setActiveCategory] = useState(null);
@@ -118,6 +146,26 @@ function DashboardView({ cronSchedule = null }) {
     };
   }, []);
 
+  // Keys from earlier visits, and a manage link from npm run query:claim (#claim=<key>&query=<id>): the key is
+  // stored in this browser and taken out of the address bar straight away.
+  useEffect(() => {
+    let keys = readOwnerKeys();
+    const { search, hash, pathname } = window.location;
+    const claim = parseClaim(search, hash);
+    if (claim) {
+      keys = withOwnerKey(keys, claim.queryId, claim.key);
+      saveOwnerKeys(keys);
+      const clean = withoutClaim(search, hash);
+      window.history.replaceState(window.history.state, "", `${pathname}${clean.search}${clean.hash}`);
+      toast({ message: "This browser can now edit or stop that search.", tone: "success" });
+    } else if (/[?&#]claim=/.test(`${search}${hash}`)) {
+      const clean = withoutClaim(search, hash);
+      window.history.replaceState(window.history.state, "", `${pathname}${clean.search}${clean.hash}`);
+      toast({ message: "That manage link isn't complete. Ask for a new one.", tone: "error" });
+    }
+    setOwnerKeys(keys);
+  }, [toast]);
+
   // A fresh load starts at the top. Browsers otherwise restore the old scroll position on reload, which lands
   // somewhere arbitrary once the cards have loaded. (The homepage-form link still scrolls to the Add form itself.)
   useEffect(() => {
@@ -130,9 +178,11 @@ function DashboardView({ cronSchedule = null }) {
       const json = await fetchJson("/api/categories");
       setCategories(json.categories);
       setDemoCategories(json.demoCategories ?? []);
+      categoriesRef.current = json.categories;
       setCategoriesLoaded(true);
       setActiveCategory((current) => {
-        if (current) return current;
+        // Keep the current tab unless it is gone (its last search was stopped).
+        if (current && json.categories.includes(current)) return current;
         const fromUrl = parseDashboardParams(window.location.search);
         if (fromUrl.category && json.categories.includes(fromUrl.category)) {
           wantedBusinessRef.current = fromUrl.businessId;
@@ -321,7 +371,102 @@ function DashboardView({ cronSchedule = null }) {
     }
   }
 
-  function handleQueryAdded() {
+  function handleQueryAdded(result) {
+    if (result?.ownerKey && result.query?.id) {
+      const keys = withOwnerKey(ownerKeys, result.query.id, result.ownerKey);
+      setOwnerKeys(keys);
+      saveOwnerKeys(keys);
+    }
+    loadCategories();
+    refreshBusinesses();
+  }
+
+  async function setArchived(business, key, archived) {
+    return fetchJson(
+      `/api/queries/${business.queryId}`,
+      { method: "PATCH", headers: { "Content-Type": "application/json", "X-Owner-Key": key }, body: JSON.stringify({ archived }) },
+      archived ? "Couldn't stop tracking" : "Couldn't undo"
+    );
+  }
+
+  // "Stop tracking": the search is archived (hidden, never searched again), with an Undo for 10 seconds.
+  async function stopTracking(business) {
+    const key = ownerKeyFor(ownerKeys, business.queryId);
+    if (!key) return;
+    setManaging(true);
+    try {
+      await setArchived(business, key, true);
+      setStoppedKey((k) => k + 1);
+      historyModeRef.current = "push";
+      await loadCategories();
+      // If that was the category's last search the tab is gone and the first one opens; otherwise reload the list.
+      if (categoriesRef.current.includes(business.category)) await refreshBusinesses();
+      toast({
+        message: `Stopped tracking "${business.queryText}". It won't be checked again.`,
+        tone: "success",
+        durationMs: 10000,
+        action: {
+          label: "Undo",
+          onClick: async () => {
+            try {
+              await setArchived(business, key, false);
+              setStoppedKey((k) => k + 1);
+              await loadCategories();
+              // Back to the business that was stopped, in its own tab.
+              if (activeCategoryRef.current === business.category) {
+                const json = await fetchJson(`/api/businesses?category=${encodeURIComponent(business.category)}`);
+                setBusinesses(json.businesses);
+                setSelectedId(business.id);
+              } else {
+                wantedBusinessRef.current = business.id;
+                setActiveCategory(business.category);
+              }
+              toast({ message: `Tracking "${business.queryText}" again.`, tone: "success" });
+            } catch (err) {
+              toast({ message: err.message, tone: "error" });
+            }
+          },
+        },
+      });
+    } catch (err) {
+      toast({ message: err.message, tone: "error" });
+    } finally {
+      setManaging(false);
+    }
+  }
+
+  // "Resume" from the Stopped searches list or the Add form: the search is tracked again and its tab opens.
+  async function resumeSearch(stopped) {
+    const key = ownerKeyFor(ownerKeys, stopped.id);
+    if (!key) return false;
+    setResumingId(stopped.id);
+    try {
+      await fetchJson(
+        `/api/queries/${stopped.id}`,
+        { method: "PATCH", headers: { "Content-Type": "application/json", "X-Owner-Key": key }, body: JSON.stringify({ archived: false }) },
+        "Couldn't resume the search"
+      );
+      setStoppedKey((k) => k + 1);
+      await loadCategories();
+      historyModeRef.current = "push";
+      if (activeCategoryRef.current === stopped.category) await refreshBusinesses();
+      else setActiveCategory(stopped.category);
+      toast({ message: `Tracking "${stopped.queryText}" again. The next daily check includes it.`, tone: "success" });
+      return true;
+    } catch (err) {
+      toast({ message: err.message, tone: "error" });
+      return false;
+    } finally {
+      setResumingId(null);
+    }
+  }
+
+  function handleEdited(result) {
+    setEditing(false);
+    toast({
+      message: result.regeocoded ? "Saved. The place changed, so the next check searches from the new spot." : "Saved.",
+      tone: "success",
+    });
     loadCategories();
     refreshBusinesses();
   }
@@ -334,6 +479,7 @@ function DashboardView({ cronSchedule = null }) {
     await refreshBusinesses();
   }
 
+  activeCategoryRef.current = activeCategory;
   const selectedBusiness = businesses.find((b) => b.id === selectedId) ?? null;
   // The tiles wait for this business's own history, so they never show another business's numbers.
   // The count belongs to one business; until this business's count is in, the tile says it is loading.
@@ -445,6 +591,25 @@ function DashboardView({ cronSchedule = null }) {
                     <RunCheckButton key={selectedBusiness.id} business={selectedBusiness} onChecked={handleChecked} />
                   ))}
               </div>
+              {selectedBusiness && !selectedBusiness.isDemo && ownerKeyFor(ownerKeys, selectedBusiness.queryId) && (
+                <div className="manage-row" role="group" aria-label={`Manage the search "${selectedBusiness.queryText}"`}>
+                  <span className="note manage-note">You added &ldquo;{selectedBusiness.queryText}&rdquo; in this browser.</span>
+                  <button type="button" className="btn btn-subtle" onClick={() => setEditing(true)} disabled={managing}>
+                    Edit
+                  </button>
+                  <button type="button" className="btn btn-subtle" onClick={() => stopTracking(selectedBusiness)} disabled={managing}>
+                    Stop tracking
+                  </button>
+                </div>
+              )}
+              {editing && selectedBusiness && (
+                <EditSearchModal
+                  business={selectedBusiness}
+                  ownerKey={ownerKeyFor(ownerKeys, selectedBusiness.queryId)}
+                  onClose={() => setEditing(false)}
+                  onSaved={handleEdited}
+                />
+              )}
               {businessesError && <div className="error-banner">{businessesError}</div>}
               {businessesLoading || (!categoriesLoaded && !categoriesError) ? (
                 <TableSkeleton />
@@ -543,7 +708,8 @@ function DashboardView({ cronSchedule = null }) {
           <h2 className="section-title" id="add-search-title">
             Add a search
           </h2>
-          <AddQueryForm onAdded={handleQueryAdded} />
+          <AddQueryForm onAdded={handleQueryAdded} ownerKeys={ownerKeys} onResume={resumeSearch} />
+          <StoppedSearches ownerKeys={ownerKeys} refreshKey={stoppedKey} onResume={resumeSearch} busyId={resumingId} />
         </section>
       </main>
     </>

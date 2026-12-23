@@ -86,6 +86,7 @@ export async function GET(request) {
         LIMIT 1
       ) org ON true
       WHERE b.category = ${category}
+        AND q.archived_at IS NULL -- stopped ("archived") searches are hidden from the dashboard
       ORDER BY
         CASE WHEN latest.found THEN 0 ELSE 1 END,
         latest.position ASC NULLS LAST,

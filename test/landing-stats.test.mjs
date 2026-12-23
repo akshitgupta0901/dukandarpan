@@ -23,6 +23,21 @@ describe("loadLandingStats", () => {
   });
   afterEach(() => mock.restoreAll());
 
+  test("stopped searches, and shops tracked only by them, leave the counts; stored checks stay", async () => {
+    const sql = fakeSql([{ searches: "4", checks: "120", shops: "11" }]);
+    await loadLandingStats({ sql, env: ENV });
+    const text = sql.calls[0].replace(/\s+/g, " ");
+    const part = (name) => {
+      const m = new RegExp(`\\(SELECT ((?:(?!\\) AS ").)*)\\) AS "${name}"`).exec(text);
+      assert.ok(m, `no ${name} count`);
+      return m[1];
+    };
+    assert.match(part("searches"), /q\.is_demo = false AND q\.archived_at IS NULL/);
+    // a shop counts once if any live search tracks it: DISTINCT over tracking rows of live searches only
+    assert.match(part("shops"), /count\(DISTINCT t\.business_id\) FROM tracking t JOIN queries q .* q\.archived_at IS NULL/);
+    assert.doesNotMatch(part("checks"), /archived_at/, "checks already stored still count");
+  });
+
   test("returns the three counts (Postgres count() comes back as strings)", async () => {
     const sql = fakeSql([{ searches: "4", checks: "120", shops: "11" }]);
     assert.deepEqual(await loadLandingStats({ sql, env: ENV }), { searches: 4, checks: 120, shops: 11 });

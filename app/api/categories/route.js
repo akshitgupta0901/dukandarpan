@@ -12,6 +12,7 @@ export async function GET() {
     const rows = await sql`
       SELECT category, bool_or(is_demo) AS "isDemo"
       FROM queries
+      WHERE archived_at IS NULL -- a stopped search drops out of the dashboard
       GROUP BY category
       ORDER BY bool_or(is_demo) DESC, category
     `;

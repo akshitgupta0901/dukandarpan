@@ -12,6 +12,7 @@
     "db:seed": "node db/seed.mjs",
     "db:seed:demo": "node db/seed-demo.mjs",
     "db:unseed-demo": "node db/seed-demo.mjs --unseed",
+    "query:claim": "node scripts/claim-query.mjs",
     "check": "node scripts/run-check-cli.mjs",
     "check:all": "node scripts/run-all-cli.mjs",
     "cron:daemon": "node scripts/cron-daemon.mjs",
