@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { fetchJson } from "../lib/fetch-json.mjs";
 import { formatDayTime, formatFullDate } from "../lib/format-date.mjs";
 import BenchmarkPanel from "./BenchmarkPanel";
+import { useToast } from "./Toaster";
+import { LinesSkeleton } from "./Skeleton";
 
 const LANGUAGES = [
   { value: "en", label: "English" },
@@ -29,7 +31,9 @@ export default function InsightCard({ businessId, onInsightChange }) {
   const [fresh, setFresh] = useState(false);
   const [language, setLanguage] = useState("en"); // what the owner asked for
   const [textLanguage, setTextLanguage] = useState("en"); // what the shown text is actually in
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(false); // writing new advice (the button)
+  const [fetching, setFetching] = useState(true); // reading the stored advice
+  const toast = useToast();
   const [error, setError] = useState(null);
 
   function applyInsight(json) {
@@ -45,9 +49,11 @@ export default function InsightCard({ businessId, onInsightChange }) {
     setGeneratedAt(null);
     setFresh(false);
     setError(null);
+    setFetching(true);
     fetchJson(`/api/businesses/${businessId}/insight?lang=${language}`)
       .then((json) => !cancelled && applyInsight(json))
-      .catch((err) => !cancelled && setError(err.message));
+      .catch((err) => !cancelled && setError(err.message))
+      .finally(() => !cancelled && setFetching(false));
     return () => {
       cancelled = true;
     };
@@ -75,8 +81,10 @@ export default function InsightCard({ businessId, onInsightChange }) {
     try {
       const json = await fetchJson(`/api/businesses/${businessId}/insight?lang=${language}`, { method: "POST" });
       applyInsight(json);
+      toast({ message: "Advice updated", tone: "success" });
     } catch (err) {
       setError(err.message);
+      toast({ message: `Couldn't write the advice: ${err.message}`, tone: "error" });
     } finally {
       setLoading(false);
     }
@@ -111,8 +119,8 @@ export default function InsightCard({ businessId, onInsightChange }) {
 
       {error && <div className="error-banner">{error}</div>}
 
-      {loading ? (
-        <p className="loading">Working…</p>
+      {loading || fetching ? (
+        <LinesSkeleton lines={3} label={loading ? "Writing the advice" : "Loading the advice"} />
       ) : insight ? (
         <div>
           <p className="insight-text">{insight}</p>

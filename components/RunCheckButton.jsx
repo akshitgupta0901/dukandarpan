@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { fetchJson } from "../lib/fetch-json.mjs";
 import { cooldownRemainingMs, formatWait } from "../lib/check-cooldown.mjs";
 import { manualCheckCredits } from "../lib/check-cost.mjs";
+import { useToast } from "./Toaster";
 
 /**
  * "Run check now" for one business. Posts to /api/businesses/:id/check, a
@@ -19,6 +20,7 @@ export default function RunCheckButton({ business, onChecked }) {
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [now, setNow] = useState(() => Date.now());
+  const toast = useToast();
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30000);
@@ -40,11 +42,14 @@ export default function RunCheckButton({ business, onChecked }) {
       setNow(Date.now());
       const used = result.searchCalls;
       const alertText = result.alertsFired > 0 ? ` · ${result.alertsFired} alert${result.alertsFired === 1 ? "" : "s"} fired` : "";
-      setNotice(`Checked just now · used ${used} search credit${used === 1 ? "" : "s"}${alertText}`);
+      const credits = `used ${used} search credit${used === 1 ? "" : "s"}${alertText}`;
+      setNotice(`Checked just now · ${credits}`);
+      toast({ message: `Check finished for ${business.name} · ${credits}`, tone: "success" });
       await onChecked?.(result);
     } catch (err) {
       setNow(Date.now());
       setError(err.message);
+      toast({ message: `The check didn't run: ${err.message}`, tone: "error" });
     } finally {
       setRunning(false);
     }

@@ -450,6 +450,246 @@ h1.section-title {
   }
 }
 
+/* --- First run: nothing (or only sample data) tracked yet --- */
+
+.card.first-run {
+  margin-bottom: var(--card-gap);
+  border-left: 2px solid var(--clay);
+}
+
+.first-run-title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.first-run-text {
+  max-width: 62ch;
+  margin: 0 0 16px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.first-run-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* --- Toasts (components/Toaster.jsx): bottom of the screen, clear of the sticky header and section nav --- */
+
+.toaster {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1100; /* above the modal, so "Copied" shows while it is open */
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(380px, calc(100vw - 40px));
+  pointer-events: none;
+}
+
+.toast-region {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toast-region:empty {
+  display: none;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 10px 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-left: 2px solid var(--clay);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text-primary);
+  box-shadow: 0 16px 32px -20px rgba(20, 20, 19, 0.4);
+  font-size: 13px;
+  line-height: 1.45;
+  pointer-events: auto;
+}
+
+.toast-error {
+  border-left-color: var(--trend-down);
+}
+
+.toast-message {
+  flex: 1;
+  margin: 0;
+  padding-top: 2px;
+}
+
+.toast-action,
+.toast-close {
+  flex-shrink: 0;
+  min-height: 28px;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.toast-action {
+  padding: 0 6px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--clay);
+  text-underline-offset: 3px;
+}
+
+.toast-close {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  padding: 0;
+  border-radius: 6px;
+  color: var(--text-muted);
+}
+
+.toast-close:hover {
+  color: var(--text-primary);
+}
+
+.toast-action:focus-visible,
+.toast-close:focus-visible {
+  outline: 2px solid var(--clay);
+  outline-offset: 1px;
+  border-radius: 6px;
+}
+
+@media (max-width: 640px) {
+  .toaster {
+    right: 12px;
+    left: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    animation: dd-rise 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+/* --- Skeletons (components/Skeleton.jsx): shapes of the content, a gentle pulse, still for reduced motion --- */
+
+.skel {
+  display: block;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+
+.skel-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px 48px 110px;
+  align-items: center;
+  justify-items: start;
+  gap: 12px;
+  padding: 16px 12px;
+  border-bottom: 1px solid var(--gridline);
+}
+
+.skel-row > :not(:first-child) {
+  justify-self: end;
+}
+
+.skel-head {
+  padding-top: 0;
+  border-bottom-color: var(--border);
+}
+
+.skel-row:last-child {
+  border-bottom: none;
+}
+
+.skeleton-chart {
+  height: 300px;
+  display: flex;
+  flex-direction: column;
+}
+
+.skeleton-chart > div {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+}
+
+.skel-plot {
+  display: flex;
+  align-items: flex-end;
+  gap: 4%;
+  flex: 1;
+  padding: 8px 12px 0 32px;
+  border-bottom: 1px solid var(--gridline);
+}
+
+.skel-col {
+  flex: 1;
+  border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+}
+
+.skeleton-list .skel-item {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--gridline);
+}
+
+.skeleton-list .skel-item:last-child {
+  border-bottom: none;
+}
+
+.skel-lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.skeleton-lines > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.skel-cell {
+  aspect-ratio: 1;
+  border-radius: 6px;
+}
+
+.stat-strip.skeleton > div {
+  display: contents;
+}
+
+@keyframes dd-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skel {
+    animation: dd-pulse 1.4s ease-in-out infinite;
+  }
+}
+
 /* --- flat card: thin border, no shaded background --- */
 
 .card {
@@ -998,10 +1238,6 @@ a.btn {
   color: var(--critical);
 }
 
-.form-message.success {
-  color: var(--trend-up);
-}
-
 .existing-queries {
   margin-top: 16px;
   font-size: 12px;
@@ -1442,12 +1678,6 @@ a.btn {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.raw-copy-status {
-  font-size: 12px;
-  color: var(--text-secondary);
-  min-height: 1em;
 }
 
 .json-view {

@@ -22,7 +22,11 @@ export default function CompetitorPanel({ data, business = null }) {
       {note && <p className="note">{note}</p>}
       {competitors.length === 0 ? (
         <p className="empty-state">
-          {myPosition ? "Nothing ranks above this business right now." : "No listings to show."}
+          {data.checked === false
+            ? "Waiting for the first check. The listings above this business show up after it."
+            : myPosition === 1
+              ? "Nothing ranks above this business right now: it is #1."
+              : "No listings above this business are stored for this search yet."}
         </p>
       ) : (
         <>

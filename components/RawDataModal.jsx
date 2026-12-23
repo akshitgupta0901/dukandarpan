@@ -6,6 +6,8 @@ import { fetchJson } from "../lib/fetch-json.mjs";
 import { formatJson, truncateLines, tokenizeLine, DEFAULT_COLLAPSE_LINES } from "../lib/json-view.mjs";
 import { nextTabIndex } from "../lib/tabs.mjs";
 import { formatDayTime, formatFullDate } from "../lib/format-date.mjs";
+import { useToast } from "./Toaster";
+import { LinesSkeleton } from "./Skeleton";
 
 async function copyText(text) {
   try {
@@ -41,7 +43,7 @@ export default function RawDataModal({ businessId, businessName, onClose }) {
   const [error, setError] = useState(null);
   const [active, setActive] = useState(0);
   const [showAll, setShowAll] = useState(false);
-  const [copyStatus, setCopyStatus] = useState("");
+  const toast = useToast();
   const tabRefs = useRef([]);
 
   useEffect(() => {
@@ -62,7 +64,6 @@ export default function RawDataModal({ businessId, businessName, onClose }) {
   function selectTab(index) {
     setActive(index);
     setShowAll(false);
-    setCopyStatus("");
   }
 
   // Roving tabindex, per the WAI-ARIA tabs pattern: arrows/Home/End move between tabs.
@@ -75,14 +76,14 @@ export default function RawDataModal({ businessId, businessName, onClose }) {
   }
 
   async function handleCopy() {
-    setCopyStatus((await copyText(text)) ? "Copied" : "Couldn't copy");
-    setTimeout(() => setCopyStatus(""), 2500);
+    if (await copyText(text)) toast({ message: `Copied the ${tab.label} JSON`, tone: "success" });
+    else toast({ message: "Couldn't copy. Select the text and copy it by hand.", tone: "error" });
   }
 
   return (
     <Modal title={`Source data — ${businessName}`} titleId="raw-data-title" onClose={onClose}>
       <div className="modal-body">
-        {!data && !error && <p className="loading">Loading…</p>}
+        {!data && !error && <LinesSkeleton lines={6} label="Loading the source data" />}
         {error && <div className="error-banner">{error}</div>}
 
         {data && (
@@ -125,9 +126,6 @@ export default function RawDataModal({ businessId, businessName, onClose }) {
                     <button type="button" className="btn btn-subtle" onClick={handleCopy}>
                       Copy JSON
                     </button>
-                    <span className="raw-copy-status" role="status" aria-live="polite">
-                      {copyStatus}
-                    </span>
                   </div>
 
                   <pre className="json-view" tabIndex={0} aria-label={`${tab.label} JSON response`}>

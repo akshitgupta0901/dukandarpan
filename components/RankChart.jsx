@@ -75,7 +75,7 @@ function CustomTooltip({ active, label, colors, formatLabel, points }) {
   );
 }
 
-export default function RankChart({ history, businessName, highlightAt = null }) {
+export default function RankChart({ history, businessName, highlightAt = null, isDemo = false, nextCheckAt = null }) {
   const colors = useThemeColors();
 
   const points = chartPoints(history);
@@ -89,7 +89,12 @@ export default function RankChart({ history, businessName, highlightAt = null })
   const domainMax = Math.max(maxPosition, 5);
 
   if (points.length === 0) {
-    return <p className="empty-state">No history yet for {businessName}.</p>;
+    return (
+      <p className="empty-state">
+        Waiting for the first check of {businessName}.
+        {nextCheckAt && !isDemo ? ` The daily check runs next on ${formatDayTime(nextCheckAt)}.` : ""}
+      </p>
+    );
   }
 
   // Every check so far came back not_found (position: null everywhere) --

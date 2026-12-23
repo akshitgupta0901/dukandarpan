@@ -49,8 +49,8 @@ describe("rankBadge: not ranking", () => {
 
 describe("rankBadge: never checked", () => {
   test("is muted and claims nothing", () => {
-    assert.deepEqual(rankBadge({ checked: false }), { tone: "muted", band: "none", label: "Not checked yet", value: null, top3: false });
-    assert.deepEqual(rankBadge({ checked: false, position: 3 }), { tone: "muted", band: "none", label: "Not checked yet", value: null, top3: false });
+    assert.deepEqual(rankBadge({ checked: false }), { tone: "muted", band: "none", label: "Waiting for the first check", value: null, top3: false });
+    assert.deepEqual(rankBadge({ checked: false, position: 3 }), { tone: "muted", band: "none", label: "Waiting for the first check", value: null, top3: false });
   });
 });
 
@@ -88,7 +88,7 @@ describe("mapRankBadge / organicRankBadge", () => {
     assert.equal(mapRankBadge({ found: true, position: 3 }).label, "#3");
     assert.equal(mapRankBadge({ found: true, position: 3 }).tone, "green");
     assert.equal(mapRankBadge({ found: false, position: null }).label, "Not in top 20");
-    assert.equal(mapRankBadge({ found: null, position: null }).label, "Not checked yet");
+    assert.equal(mapRankBadge({ found: null, position: null }).label, "Waiting for the first check"); // never "not found"
     assert.equal(mapRankBadge({ found: undefined }).tone, "muted");
   });
 

@@ -1,6 +1,7 @@
 "use client";
 
 import AlertIcon from "./AlertIcon";
+import { ListSkeleton } from "./Skeleton";
 import { formatDayTime, formatFullDate } from "../lib/format-date.mjs";
 
 function AlertBadge({ type }) {
@@ -30,11 +31,11 @@ export default function AlertsPanel({ alerts, loading, error, onRefresh, onSelec
       {error && <div className="error-banner">{error}</div>}
 
       {loading && alerts.length === 0 ? (
-        <p className="loading">Loading…</p>
+        <ListSkeleton rows={4} label="Loading the alerts" />
       ) : alerts.length === 0 ? (
         <p className="empty-state">
-          No alerts yet — they'll show up here after a check finds a 3+ position drop, a business
-          falling out of the local pack, or a competitor overtaking you.
+          No alerts yet. One appears here when a check finds a drop of 3 or more places, a business falling out of the
+          top 20, or a competitor overtaking you.
         </p>
       ) : (
         <ul className="alert-list">

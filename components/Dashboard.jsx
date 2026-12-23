@@ -18,10 +18,12 @@ import ShareOfVoice from "./ShareOfVoice";
 import WhatsAppShare from "./WhatsAppShare";
 import ViewRawButton from "./ViewRawButton";
 import OverviewStrip from "./OverviewStrip";
+import { ToastProvider, useToast } from "./Toaster";
+import { TableSkeleton, ChartSkeleton, TilesSkeleton, ListSkeleton, GridSkeleton } from "./Skeleton";
 import { fetchJson } from "../lib/fetch-json.mjs";
 import { findPointForAlert } from "../lib/alert-focus.mjs";
 import { parseDashboardParams, buildDashboardSearch, isHeroLink } from "../lib/dashboard-url.mjs";
-import { overviewStats } from "../lib/overview-stats.mjs";
+import { overviewStats, nextDailyRun } from "../lib/overview-stats.mjs";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const HIGHLIGHT_MS = 4000; // how long a chart point stays highlighted after an alert is clicked
@@ -36,11 +38,22 @@ function staleDaysAgo(businesses) {
   return ageMs > STALE_AFTER_DAYS * MS_PER_DAY ? Math.floor(ageMs / MS_PER_DAY) : null;
 }
 
-export default function Dashboard({ cronSchedule = null }) {
+/** The dashboard, inside the toast provider so every card can confirm what it did. */
+export default function Dashboard(props) {
+  return (
+    <ToastProvider>
+      <DashboardView {...props} />
+    </ToastProvider>
+  );
+}
+
+function DashboardView({ cronSchedule = null }) {
+  const toast = useToast();
   const [categories, setCategories] = useState([]);
   const [demoCategories, setDemoCategories] = useState([]);
   const [activeCategory, setActiveCategory] = useState(null);
   const [categoriesError, setCategoriesError] = useState(null);
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
 
   const [businesses, setBusinesses] = useState([]);
   const [businessesFor, setBusinessesFor] = useState(null); // which category `businesses` belongs to
@@ -101,6 +114,7 @@ export default function Dashboard({ cronSchedule = null }) {
       const json = await fetchJson("/api/categories");
       setCategories(json.categories);
       setDemoCategories(json.demoCategories ?? []);
+      setCategoriesLoaded(true);
       setActiveCategory((current) => {
         if (current) return current;
         const fromUrl = parseDashboardParams(window.location.search);
@@ -124,6 +138,7 @@ export default function Dashboard({ cronSchedule = null }) {
       setAlertsLoaded(true);
     } catch (err) {
       setAlertsError(err.message);
+      toast({ message: `Couldn't load the alerts: ${err.message}`, tone: "error" });
     } finally {
       setAlertsLoading(false);
     }
@@ -309,6 +324,12 @@ export default function Dashboard({ cronSchedule = null }) {
     if (!selectedBusiness || historyFor !== selectedBusiness.id || detailLoading) return null;
     return { now, data: overviewStats({ business: selectedBusiness, history, alerts, alertsLimit: ALERTS_LIMIT, alertsStatus, cronSchedule, now }) };
   }, [selectedBusiness, historyFor, detailLoading, history, alerts, alertsStatus, cronSchedule, now]);
+  // When the daily check runs next: never-checked businesses say "Waiting for the first check" with this time.
+  const nextCheckAt = nextDailyRun(cronSchedule, now);
+  const realCategories = categories.filter((c) => !demoCategories.includes(c));
+  const firstRun = categoriesLoaded && realCategories.length === 0;
+  // Until the list has loaded, "pick a business" would be wrong: nothing could be picked yet.
+  const listPending = !categoriesError && (!categoriesLoaded || businessesLoading || (activeCategory !== null && businessesFor !== activeCategory));
   // Sample data has no real "last checked", so it never counts toward the stale-data banner.
   const staleDays = businessesLoading ? null : staleDaysAgo(businesses.filter((b) => !b.isDemo));
 
@@ -352,6 +373,34 @@ export default function Dashboard({ cronSchedule = null }) {
 
           {categoriesError && <div className="error-banner">Couldn't load categories: {categoriesError}</div>}
 
+          {firstRun && (
+            <div className="card first-run">
+              <h2 className="first-run-title">{categories.length === 0 ? "Nothing tracked yet" : "Only sample data so far"}</h2>
+              <p className="first-run-text">
+                Add a search, such as &ldquo;sweet shop in Rohtak&rdquo;, and the shops you want to follow. The daily check finds where each one
+                ranks on Google Maps and the results show up here.
+                {demoCategories.length > 0 && " Until then, the Demo tab shows what it looks like with a month of sample data."}
+              </p>
+              <div className="first-run-actions">
+                <a
+                  href="#add-search"
+                  className="btn dash-add-btn"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    goToSection("add-search");
+                  }}
+                >
+                  Add a search
+                </a>
+                {demoCategories.length > 0 && demoCategories[0] !== activeCategory && (
+                  <button type="button" className="btn" onClick={() => selectCategory(demoCategories[0])}>
+                    See the demo
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
           {categories.length > 0 && (
             <div className="tabs" role="group" aria-label="Category">
               {categories.map((cat) => (
@@ -369,30 +418,32 @@ export default function Dashboard({ cronSchedule = null }) {
             </div>
           )}
 
-          <div className="card">
-            <div className="alerts-header">
-              <h3 className="card-title">
-                Tracked businesses
-                {demoCategories.includes(activeCategory) && <DemoBadge />}
-              </h3>
-              {selectedBusiness &&
-                (selectedBusiness.isDemo ? (
-                  <p className="note run-check-note">Sample data. Live checks are turned off for this business.</p>
-                ) : (
-                  <RunCheckButton key={selectedBusiness.id} business={selectedBusiness} onChecked={handleChecked} />
-                ))}
+          {(categories.length > 0 || !categoriesLoaded) && (
+            <div className="card">
+              <div className="alerts-header">
+                <h3 className="card-title">
+                  Tracked businesses
+                  {demoCategories.includes(activeCategory) && <DemoBadge />}
+                </h3>
+                {selectedBusiness &&
+                  (selectedBusiness.isDemo ? (
+                    <p className="note run-check-note">Sample data. Live checks are turned off for this business.</p>
+                  ) : (
+                    <RunCheckButton key={selectedBusiness.id} business={selectedBusiness} onChecked={handleChecked} />
+                  ))}
+              </div>
+              {businessesError && <div className="error-banner">{businessesError}</div>}
+              {businessesLoading || (!categoriesLoaded && !categoriesError) ? (
+                <TableSkeleton />
+              ) : (
+                <BusinessTable businesses={businesses} selectedId={selectedId} onSelect={selectBusiness} nextCheckAt={nextCheckAt} />
+              )}
             </div>
-            {businessesError && <div className="error-banner">{businessesError}</div>}
-            {businessesLoading ? (
-              <p className="loading">Loading…</p>
-            ) : (
-              <BusinessTable businesses={businesses} selectedId={selectedId} onSelect={selectBusiness} />
-            )}
-          </div>
+          )}
 
           {selectedBusiness && (
             <div className="dash-stack">
-              {stats && <OverviewStrip business={selectedBusiness} stats={stats.data} now={stats.now} />}
+              {stats ? <OverviewStrip business={selectedBusiness} stats={stats.data} now={stats.now} /> : <TilesSkeleton />}
               <ShareOfVoice
                 business={selectedBusiness}
                 action={
@@ -406,7 +457,11 @@ export default function Dashboard({ cronSchedule = null }) {
                 <h3 className="card-title">
                   Rank history — {selectedBusiness.name}
                 </h3>
-                {detailLoading ? <p className="loading">Loading…</p> : <RankChart history={history} businessName={selectedBusiness.name} highlightAt={highlightAt} />}
+                {detailLoading ? (
+                  <ChartSkeleton />
+                ) : (
+                  <RankChart history={history} businessName={selectedBusiness.name} highlightAt={highlightAt} isDemo={selectedBusiness.isDemo} nextCheckAt={nextCheckAt} />
+                )}
               </div>
             </div>
           )}
@@ -420,12 +475,18 @@ export default function Dashboard({ cronSchedule = null }) {
             <div className="dash-stack">
               <div className="card">
                 <h3 className="card-title">Ranking above {selectedBusiness.name}</h3>
-                {detailLoading ? <p className="loading">Loading…</p> : <CompetitorPanel data={competitors} business={selectedBusiness} />}
+                {detailLoading ? <ListSkeleton label="Loading the competitors" /> : <CompetitorPanel data={competitors} business={selectedBusiness} />}
               </div>
               <InsightCard businessId={selectedBusiness.id} onInsightChange={setInsightText} />
             </div>
+          ) : listPending ? (
+            <div className="card">
+              <ListSkeleton label="Loading the competitors" />
+            </div>
           ) : (
-            <p className="note section-note">Pick a business in the Overview to see who ranks above it.</p>
+            <p className="note section-note">
+              {categories.length === 0 ? "This fills in once a search is added and checked." : "Pick a business in the Overview to see who ranks above it."}
+            </p>
           )}
         </section>
 
@@ -435,8 +496,14 @@ export default function Dashboard({ cronSchedule = null }) {
           </h2>
           {selectedBusiness ? (
             <GeoGridCard key={selectedBusiness.id} business={selectedBusiness} />
+          ) : listPending ? (
+            <div className="card">
+              <GridSkeleton />
+            </div>
           ) : (
-            <p className="note section-note">Pick a business in the Overview to see its rank around the area.</p>
+            <p className="note section-note">
+              {categories.length === 0 ? "This fills in once a search is added and checked." : "Pick a business in the Overview to see its rank around the area."}
+            </p>
           )}
         </section>
 

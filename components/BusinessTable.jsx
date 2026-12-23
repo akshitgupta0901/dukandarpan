@@ -34,7 +34,10 @@ function Trend({ trend, change }) {
   );
 }
 
-export default function BusinessTable({ businesses, selectedId, onSelect }) {
+/**
+ * @param {{ nextCheckAt?: number|null }} props  when the daily check runs next, for businesses never checked yet
+ */
+export default function BusinessTable({ businesses, selectedId, onSelect, nextCheckAt = null }) {
   if (businesses.length === 0) {
     return <p className="empty-state">No businesses tracked in this category yet. Add one below.</p>;
   }
@@ -76,7 +79,11 @@ export default function BusinessTable({ businesses, selectedId, onSelect }) {
                 <Trend trend={b.trend} change={b.trendChange} />
               </td>
               <td className="num table-date">
-                {b.checkedAt ? <span title={formatFullDate(b.checkedAt)}>{formatDayTime(b.checkedAt)}</span> : <span className="muted">Not checked yet</span>}
+                {b.checkedAt ? (
+                  <span title={formatFullDate(b.checkedAt)}>{formatDayTime(b.checkedAt)}</span>
+                ) : (
+                  <span className="muted">{nextCheckAt && !b.isDemo ? `Next check ${formatDayTime(nextCheckAt)}` : "Not yet"}</span>
+                )}
               </td>
             </tr>
           );

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { fetchJson } from "../lib/fetch-json.mjs";
 import { parseTrackParams } from "../lib/track-params.mjs";
 import { COUNTRIES, LANGUAGES, DEFAULT_COUNTRY, DEFAULT_LANGUAGE } from "../lib/locales.mjs";
+import { useToast } from "./Toaster";
+import { TableSkeleton } from "./Skeleton";
 
 const initialForm = {
   queryText: "",
@@ -17,11 +19,12 @@ const initialForm = {
 export default function AddQueryForm({ onAdded }) {
   const [form, setForm] = useState(initialForm);
   const [submitting, setSubmitting] = useState(false);
-  const [message, setMessage] = useState(null); // { type: 'error'|'success', text }
+  const [error, setError] = useState(null); // shown next to the button as well as in a toast
   const [existingQueries, setExistingQueries] = useState([]);
   const [loadingQueries, setLoadingQueries] = useState(true);
   const [prefilled, setPrefilled] = useState(false);
   const cardRef = useRef(null);
+  const toast = useToast();
 
   async function loadQueries() {
     setLoadingQueries(true);
@@ -94,7 +97,7 @@ export default function AddQueryForm({ onAdded }) {
   async function handleSubmit(e) {
     e.preventDefault();
     setSubmitting(true);
-    setMessage(null);
+    setError(null);
 
     const businessNames = form.businessNames
       .split("\n")
@@ -118,17 +121,17 @@ export default function AddQueryForm({ onAdded }) {
         },
         "Couldn't add the query, try again"
       );
-      setMessage({
-        type: "success",
-        text: `Added "${json.query.queryText}" (${json.query.category}) at ${json.query.lat.toFixed(4)}, ${json.query.lng.toFixed(4)}${
-          json.businessesAdded.length ? ` with ${json.businessesAdded.length} business(es)` : ""
-        }.`,
+      const count = json.businessesAdded.length;
+      toast({
+        message: `Search added: "${json.query.queryText}" (${json.query.category})${count ? ` with ${count} business${count === 1 ? "" : "es"}` : ""}`,
+        tone: "success",
       });
       setForm(initialForm);
       loadQueries();
       onAdded?.();
     } catch (err) {
-      setMessage({ type: "error", text: err.message });
+      setError(err.message);
+      toast({ message: `Couldn't add the search: ${err.message}`, tone: "error" });
     } finally {
       setSubmitting(false);
     }
@@ -213,13 +216,13 @@ export default function AddQueryForm({ onAdded }) {
           <button className="btn" type="submit" disabled={submitting}>
             {submitting ? "Adding…" : "Add query"}
           </button>
-          {message && <span className={`form-message ${message.type}`}>{message.text}</span>}
+          {error && <span className="form-message error">{error}</span>}
         </div>
       </form>
 
       <div className="existing-queries">
         {loadingQueries ? (
-          "Loading existing queries…"
+          <TableSkeleton rows={2} label="Loading the searches" />
         ) : existingQueries.length === 0 ? (
           "No queries yet."
         ) : (

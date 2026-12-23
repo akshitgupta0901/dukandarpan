@@ -9,6 +9,8 @@ import { webglAvailable } from "./webgl";
 import { gridCredits } from "../lib/geo-grid.mjs";
 import { formatScanWait } from "../lib/scan-wait.mjs";
 import { formatDayTime, formatFullDate } from "../lib/format-date.mjs";
+import { useToast } from "./Toaster";
+import { GridSkeleton } from "./Skeleton";
 import {
   heatmapCell,
   cellAriaLabel,
@@ -65,7 +67,7 @@ export default function GeoGridCard({ business }) {
   const [confirming, setConfirming] = useState(false);
   const [running, setRunning] = useState(false);
   const [runError, setRunError] = useState(null);
-  const [notice, setNotice] = useState(null);
+  const toast = useToast();
   const cellRefs = useRef(new Map());
   const focusAfterSelect = useRef(false);
   // "flat" on the server and the first render, then whatever suits the device (lib/geo-terrain.mjs).
@@ -157,7 +159,6 @@ export default function GeoGridCard({ business }) {
   async function runScan() {
     setRunning(true);
     setRunError(null);
-    setNotice(null);
     try {
       const result = await fetchJson(
         `/api/businesses/${business.id}/geo-scan`,
@@ -169,10 +170,11 @@ export default function GeoGridCard({ business }) {
         "Couldn't run the scan, try again"
       );
       const failed = result.failedPoints > 0 ? ` · ${result.failedPoints} point${result.failedPoints === 1 ? "" : "s"} could not be checked` : "";
-      setNotice(`Scan finished · used ${result.searchCalls} search credit${result.searchCalls === 1 ? "" : "s"}${failed}`);
+      toast({ message: `Scan finished · used ${result.searchCalls} search credit${result.searchCalls === 1 ? "" : "s"}${failed}`, tone: "success" });
       await load();
     } catch (err) {
       setRunError(err.message);
+      toast({ message: `The scan didn't run: ${err.message}`, tone: "error" });
     } finally {
       setConfirming(false);
       setRunning(false);
@@ -219,7 +221,7 @@ export default function GeoGridCard({ business }) {
       </p>
 
       {loadError && <div className="error-banner">{loadError}</div>}
-      {!view && !loadError && <p className="loading">Loading…</p>}
+      {!view && !loadError && <GridSkeleton />}
 
       {view && !scan && (
         <p className="empty-state">
@@ -396,7 +398,6 @@ export default function GeoGridCard({ business }) {
         </div>
       )}
       {controlsNote && <p className="note geo-controls-note">{controlsNote}</p>}
-      {notice && <p className="note geo-controls-note">{notice}</p>}
       {runError && (
         <p className="inline-error" role="alert">
           {runError}
