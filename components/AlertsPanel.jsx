@@ -32,7 +32,7 @@ export default function AlertsPanel({ alerts, loading, error, onRefresh, onSelec
   return (
     <div className="card">
       <div className="alerts-header">
-        <h2 className="card-title">Recent alerts</h2>
+        <h3 className="card-title">Recent alerts</h3>
         <button className="btn" onClick={onRefresh} disabled={loading}>
           {loading ? "Refreshing…" : "Refresh"}
         </button>

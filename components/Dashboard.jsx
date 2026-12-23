@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import ThemeToggle from "./ThemeToggle";
+import BrandMark from "./BrandMark";
+import SectionNav, { goToSection } from "./SectionNav";
 import BusinessTable from "./BusinessTable";
 import RankChart from "./RankChart";
 import CompetitorPanel from "./CompetitorPanel";
@@ -17,6 +19,7 @@ import WhatsAppShare from "./WhatsAppShare";
 import ViewRawButton from "./ViewRawButton";
 import { fetchJson } from "../lib/fetch-json.mjs";
 import { findPointForAlert } from "../lib/alert-focus.mjs";
+import { parseDashboardParams, buildDashboardSearch, isHeroLink } from "../lib/dashboard-url.mjs";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const HIGHLIGHT_MS = 4000; // how long a chart point stays highlighted after an alert is clicked
@@ -37,6 +40,7 @@ export default function Dashboard() {
   const [categoriesError, setCategoriesError] = useState(null);
 
   const [businesses, setBusinesses] = useState([]);
+  const [businessesFor, setBusinessesFor] = useState(null); // which category `businesses` belongs to
   const [businessesLoading, setBusinessesLoading] = useState(false);
   const [businessesError, setBusinessesError] = useState(null);
 
@@ -61,12 +65,26 @@ export default function Dashboard() {
   const [alertsLoading, setAlertsLoading] = useState(false);
   const [alertsError, setAlertsError] = useState(null);
 
+  // The view lives in the address bar (?category=...&business=...). A business asked for by the URL waits here
+  // until its category's list has loaded. The next address-bar write is a new history entry ("push") after a
+  // click, and replaces the current one otherwise (the first load, a refresh), so back/forward step between views.
+  const wantedBusinessRef = useRef(null);
+  const historyModeRef = useRef("replace");
+
   async function loadCategories() {
     try {
       const json = await fetchJson("/api/categories");
       setCategories(json.categories);
       setDemoCategories(json.demoCategories ?? []);
-      setActiveCategory((current) => current ?? json.categories[0] ?? null);
+      setActiveCategory((current) => {
+        if (current) return current;
+        const fromUrl = parseDashboardParams(window.location.search);
+        if (fromUrl.category && json.categories.includes(fromUrl.category)) {
+          wantedBusinessRef.current = fromUrl.businessId;
+          return fromUrl.category;
+        }
+        return json.categories[0] ?? null;
+      });
     } catch (err) {
       setCategoriesError(err.message);
     }
@@ -99,8 +117,10 @@ export default function Dashboard() {
       .then((json) => {
         if (cancelled) return;
         setBusinesses(json.businesses);
-        // An alert click may have asked for a specific business in this category.
-        const wanted = focusRef.current?.businessId;
+        setBusinessesFor(activeCategory);
+        // An alert click or the address bar may have asked for a specific business in this category.
+        const wanted = focusRef.current?.businessId ?? wantedBusinessRef.current;
+        wantedBusinessRef.current = null;
         const wantedHere = json.businesses.some((b) => b.id === wanted);
         setSelectedId(wantedHere ? wanted : json.businesses[0]?.id ?? null);
         if (focusRef.current && !wantedHere) setFocusRequest(null);
@@ -166,13 +186,57 @@ export default function Dashboard() {
     []
   );
 
+  // Write the current view to the address bar once the selected business belongs to the shown category.
+  useEffect(() => {
+    if (!activeCategory || businessesLoading || businessesFor !== activeCategory) return;
+    if (selectedId !== null && !businesses.some((b) => b.id === selectedId)) return;
+    const mode = historyModeRef.current;
+    historyModeRef.current = "replace";
+    const { search, pathname, hash } = window.location;
+    const next = buildDashboardSearch(search, { category: activeCategory, businessId: selectedId });
+    if (next === search) return;
+    // Arriving from the homepage form, leave its fields in place (a reload pre-fills the Add form again) until
+    // the visitor picks a view themselves.
+    if (mode !== "push" && isHeroLink(search)) return;
+    window.history[mode === "push" ? "pushState" : "replaceState"](window.history.state, "", `${pathname}${next}${hash}`);
+  }, [activeCategory, businessesLoading, businessesFor, selectedId, businesses]);
+
+  // Back/forward: show the view the address bar now describes.
+  useEffect(() => {
+    function onPopState() {
+      const { category, businessId } = parseDashboardParams(window.location.search);
+      if (!category || !categories.includes(category)) return;
+      historyModeRef.current = "replace";
+      setHighlightAt(null);
+      setFocusRequest(null);
+      if (category !== activeCategory) {
+        wantedBusinessRef.current = businessId;
+        setActiveCategory(category);
+      } else if (businessId !== null && businesses.some((b) => b.id === businessId)) {
+        setSelectedId(businessId);
+      } else {
+        setSelectedId(businesses[0]?.id ?? null);
+      }
+    }
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [categories, activeCategory, businesses]);
+
+  function selectCategory(cat) {
+    if (cat === activeCategory) return;
+    historyModeRef.current = "push";
+    setActiveCategory(cat);
+  }
+
   function selectBusiness(id) {
     setHighlightAt(null);
+    if (id !== selectedId) historyModeRef.current = "push";
     setSelectedId(id);
   }
 
   function handleAlertClick(alert) {
     setHighlightAt(null);
+    historyModeRef.current = "push";
     setFocusRequest({ businessId: alert.businessId, at: alert.createdAt });
     if (alert.category !== activeCategory && categories.includes(alert.category)) {
       setActiveCategory(alert.category); // the business is picked when this category's list loads
@@ -212,110 +276,146 @@ export default function Dashboard() {
   const staleDays = businessesLoading ? null : staleDaysAgo(businesses.filter((b) => !b.isDemo));
 
   return (
-    <div className="page">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">
-            <Link href="/" className="page-title-link">
-              DukanDarpan
-            </Link>
-          </h1>
-          <p className="page-subtitle">See where your shop shows up on Google Maps</p>
-        </div>
-        <div className="page-header-actions">
-          <Link href="/" className="btn btn-subtle">
-            Home
+    <>
+      <header className="dash-header">
+        <div className="dash-header-inner">
+          <Link href="/" className="dash-brand">
+            <BrandMark />
+            DukanDarpan
           </Link>
-          <ThemeToggle />
-        </div>
-      </div>
-
-      {staleDays !== null && <div className="stale-banner">Last checked {staleDays} days ago</div>}
-
-      {categoriesError && <div className="error-banner">Couldn't load categories: {categoriesError}</div>}
-
-      {categories.length > 0 && (
-        <div className="tabs">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              className={`tab ${cat === activeCategory ? "active" : ""}`}
-              onClick={() => setActiveCategory(cat)}
+          <div className="dash-header-actions">
+            <a
+              href="#add-search"
+              className="btn dash-add-btn"
+              onClick={(e) => {
+                if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                goToSection("add-search");
+              }}
             >
-              {cat}
-              {demoCategories.includes(cat) && <span className="tab-chip">Demo</span>}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="card">
-        <div className="alerts-header">
-          <h2 className="card-title">Tracked businesses</h2>
-          {selectedBusiness &&
-            (selectedBusiness.isDemo ? (
-              <p className="note run-check-note">Sample data. Live checks are turned off for this business.</p>
-            ) : (
-              <RunCheckButton key={selectedBusiness.id} business={selectedBusiness} onChecked={handleChecked} />
-            ))}
-        </div>
-        {businessesError && <div className="error-banner">{businessesError}</div>}
-        {businessesLoading ? (
-          <p className="loading">Loading…</p>
-        ) : (
-          <BusinessTable businesses={businesses} selectedId={selectedId} onSelect={selectBusiness} />
-        )}
-      </div>
-
-      {selectedBusiness && (
-        <div style={{ marginTop: 16 }}>
-          <ShareOfVoice
-            business={selectedBusiness}
-            action={
-              <div className="card-actions">
-                <ViewRawButton business={selectedBusiness} />
-                <WhatsAppShare business={selectedBusiness} competitors={competitors} insight={insightText} />
-              </div>
-            }
-          />
-        </div>
-      )}
-
-      {selectedBusiness && (
-        <div className="split">
-          <div className="card" id="rank-history-card">
-            <h2 className="card-title">
-              Rank history — {selectedBusiness.name}
-              {selectedBusiness.isDemo && <DemoBadge />}
-            </h2>
-            {detailLoading ? <p className="loading">Loading…</p> : <RankChart history={history} businessName={selectedBusiness.name} highlightAt={highlightAt} />}
+              Add<span className="dash-cta-rest"> a search</span>
+            </a>
+            <Link href="/" className="btn btn-subtle">
+              Home
+            </Link>
+            <ThemeToggle />
           </div>
+        </div>
+      </header>
+      <SectionNav />
+
+      <main className="page dash-page">
+        <h1 className="page-title">Dashboard</h1>
+        <p className="page-subtitle">See where your shop shows up on Google Maps</p>
+
+        {staleDays !== null && <div className="stale-banner">Last checked {staleDays} days ago</div>}
+
+        {categoriesError && <div className="error-banner">Couldn't load categories: {categoriesError}</div>}
+
+        <section id="overview" className="dash-section" tabIndex={-1} aria-labelledby="overview-title">
+          <h2 className="section-title" id="overview-title">
+            Overview
+          </h2>
+
+          {categories.length > 0 && (
+            <div className="tabs" role="group" aria-label="Category">
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  className={`tab ${cat === activeCategory ? "active" : ""}`}
+                  aria-pressed={cat === activeCategory}
+                  onClick={() => selectCategory(cat)}
+                >
+                  {cat}
+                  {demoCategories.includes(cat) && <span className="tab-chip">Demo</span>}
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="card">
-            <h2 className="card-title">Ranking above {selectedBusiness.name}</h2>
-            {detailLoading ? <p className="loading">Loading…</p> : <CompetitorPanel data={competitors} business={selectedBusiness} />}
+            <div className="alerts-header">
+              <h3 className="card-title">Tracked businesses</h3>
+              {selectedBusiness &&
+                (selectedBusiness.isDemo ? (
+                  <p className="note run-check-note">Sample data. Live checks are turned off for this business.</p>
+                ) : (
+                  <RunCheckButton key={selectedBusiness.id} business={selectedBusiness} onChecked={handleChecked} />
+                ))}
+            </div>
+            {businessesError && <div className="error-banner">{businessesError}</div>}
+            {businessesLoading ? (
+              <p className="loading">Loading…</p>
+            ) : (
+              <BusinessTable businesses={businesses} selectedId={selectedId} onSelect={selectBusiness} />
+            )}
           </div>
-        </div>
-      )}
 
-      {selectedBusiness && (
-        <div style={{ marginTop: 16 }}>
-          <InsightCard businessId={selectedBusiness.id} onInsightChange={setInsightText} />
-        </div>
-      )}
+          {selectedBusiness && (
+            <div className="dash-stack">
+              <ShareOfVoice
+                business={selectedBusiness}
+                action={
+                  <div className="card-actions">
+                    <ViewRawButton business={selectedBusiness} />
+                    <WhatsAppShare business={selectedBusiness} competitors={competitors} insight={insightText} />
+                  </div>
+                }
+              />
+              <div className="card" id="rank-history-card">
+                <h3 className="card-title">
+                  Rank history — {selectedBusiness.name}
+                  {selectedBusiness.isDemo && <DemoBadge />}
+                </h3>
+                {detailLoading ? <p className="loading">Loading…</p> : <RankChart history={history} businessName={selectedBusiness.name} highlightAt={highlightAt} />}
+              </div>
+            </div>
+          )}
+        </section>
 
-      {selectedBusiness && (
-        <div style={{ marginTop: 16 }}>
-          <GeoGridCard key={selectedBusiness.id} business={selectedBusiness} />
-        </div>
-      )}
+        <section id="competitors" className="dash-section" tabIndex={-1} aria-labelledby="competitors-title">
+          <h2 className="section-title" id="competitors-title">
+            Competitors
+          </h2>
+          {selectedBusiness ? (
+            <div className="dash-stack">
+              <div className="card">
+                <h3 className="card-title">Ranking above {selectedBusiness.name}</h3>
+                {detailLoading ? <p className="loading">Loading…</p> : <CompetitorPanel data={competitors} business={selectedBusiness} />}
+              </div>
+              <InsightCard businessId={selectedBusiness.id} onInsightChange={setInsightText} />
+            </div>
+          ) : (
+            <p className="note section-note">Pick a business in the Overview to see who ranks above it.</p>
+          )}
+        </section>
 
-      <div style={{ marginTop: 24 }}>
-        <AlertsPanel alerts={alerts} loading={alertsLoading} error={alertsError} onRefresh={loadAlerts} onSelectAlert={handleAlertClick} />
-      </div>
+        <section id="local-grid" className="dash-section" tabIndex={-1} aria-labelledby="local-grid-title">
+          <h2 className="section-title" id="local-grid-title">
+            Local grid
+          </h2>
+          {selectedBusiness ? (
+            <GeoGridCard key={selectedBusiness.id} business={selectedBusiness} />
+          ) : (
+            <p className="note section-note">Pick a business in the Overview to see its rank around the area.</p>
+          )}
+        </section>
 
-      <div style={{ marginTop: 16 }}>
-        <AddQueryForm onAdded={handleQueryAdded} />
-      </div>
-    </div>
+        <section id="alerts" className="dash-section" tabIndex={-1} aria-labelledby="alerts-title">
+          <h2 className="section-title" id="alerts-title">
+            Alerts
+          </h2>
+          <AlertsPanel alerts={alerts} loading={alertsLoading} error={alertsError} onRefresh={loadAlerts} onSelectAlert={handleAlertClick} />
+        </section>
+
+        <section id="add-search" className="dash-section" tabIndex={-1} aria-labelledby="add-search-title">
+          <h2 className="section-title" id="add-search-title">
+            Add a search
+          </h2>
+          <AddQueryForm onAdded={handleQueryAdded} />
+        </section>
+      </main>
+    </>
   );
 }

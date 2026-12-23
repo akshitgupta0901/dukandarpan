@@ -210,10 +210,10 @@ export default function GeoGridCard({ business }) {
 
   return (
     <div className="card" id="geo-grid-card">
-      <h2 className="card-title">
+      <h3 className="card-title">
         Local grid — {business.name}
         {(view?.isDemo || scan?.isDemo) && <DemoBadge />}
-      </h2>
+      </h3>
       <p className="card-subtitle">
         Your rank on Google Maps from different points around {view?.queryText ? `"${view.queryText}"` : "the tracked location"}. Rank
         changes block by block, so a shop can be #2 at its own door and nowhere to be seen a kilometre away.
@@ -321,9 +321,9 @@ export default function GeoGridCard({ business }) {
             </p>
             {selectedPoint && (
               <>
-                <h3 className="geo-detail-title">
+                <h4 className="geo-detail-title">
                   Point {selectedPoint.row + 1}, {selectedPoint.col + 1}
-                </h3>
+                </h4>
                 <p className="note">{formatCoords(selectedPoint.lat, selectedPoint.lng)}</p>
                 <p className="geo-detail-text">{describeCell(selectedPoint)}</p>
                 {listingsAtPoint(selectedPoint).length > 0 && (

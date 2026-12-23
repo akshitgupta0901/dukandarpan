@@ -103,7 +103,7 @@ export default function InsightCard({ businessId, onInsightChange }) {
   return (
     <div className="card">
       <div className="alerts-header">
-        <h2 className="card-title">Competitor teardown</h2>
+        <h3 className="card-title">Competitor teardown</h3>
         <div className="card-actions">
           <div className="lang-toggle" role="group" aria-label="Recommendation language">
             {LANGUAGES.map((l) => (

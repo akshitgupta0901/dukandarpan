@@ -26,10 +26,10 @@ export default function ShareOfVoice({ business, action = null }) {
   return (
     <div className="card">
       <div className="alerts-header">
-        <h2 className="card-title">
+        <h3 className="card-title">
           Share of voice — {business.name}
           {business.isDemo && <DemoBadge />}
-        </h2>
+        </h3>
         {action}
       </div>
       <div className="sov-row" aria-label={`Map Pack: ${sov.mapText}. Organic: ${sov.organicText}.`}>

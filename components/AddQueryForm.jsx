@@ -136,7 +136,7 @@ export default function AddQueryForm({ onAdded }) {
 
   return (
     <div className="card add-query-card" id="add-query" ref={cardRef}>
-      <h2 className="card-title">Add a tracked query</h2>
+      <h3 className="card-title">Track a new search</h3>
       <p className="card-subtitle">
         Location can be a city/place name (geocoded automatically) or exact "lat,lng". A place name also lets
         us track your rank in the regular Google results; coordinates track the map only.

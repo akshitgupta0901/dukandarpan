@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BrandMark } from "./SiteHeader";
+import BrandMark from "../BrandMark";
 import { LANDING_NAV } from "../../lib/landing-nav.mjs";
 
 // The Product column: the same section links as the header, then the dashboard.
