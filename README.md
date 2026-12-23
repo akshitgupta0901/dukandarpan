@@ -222,7 +222,3 @@ project settings, run `npm run db:migrate` against the production database, and 
 ## Team
 
 Built by Akshit Gupta ([@akshitgupta0901](https://github.com/akshitgupta0901)) and Shivansh Verma.
-
-## AI tools used
-
-We used Claude (through Claude Code) as a coding assistant while building this project.
