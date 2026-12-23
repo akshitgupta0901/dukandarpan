@@ -2,6 +2,7 @@
 
 import { CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { chartPoints, describeCheck } from "../lib/history-top.mjs";
+import { useEffect, useState } from "react";
 import { useResolvedTheme } from "./useResolvedTheme";
 import { formatDay, formatDayTime } from "../lib/format-date.mjs";
 
@@ -27,6 +28,19 @@ const DARK = {
   rival: "#8f8e86",
   highlight: "#faf9f5",
 };
+
+/** Whether the screen is phone-sized: the chart then uses smaller insets and fewer date labels. */
+function useNarrow(maxWidth = 560) {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia(`(max-width: ${maxWidth}px)`);
+    const update = () => setNarrow(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, [maxWidth]);
+  return narrow;
+}
 
 function useThemeColors() {
   return useResolvedTheme() === "dark" ? DARK : LIGHT;
@@ -77,6 +91,7 @@ function CustomTooltip({ active, label, colors, formatLabel, points }) {
 
 export default function RankChart({ history, businessName, highlightAt = null, isDemo = false, nextCheckAt = null }) {
   const colors = useThemeColors();
+  const narrow = useNarrow();
 
   const points = chartPoints(history);
   const formatTick = makeTickFormatter(points);
@@ -124,7 +139,7 @@ export default function RankChart({ history, businessName, highlightAt = null, i
     <div className="rank-chart">
       <div style={{ width: "100%", height: 280 }}>
         <ResponsiveContainer>
-          <LineChart data={points} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+          <LineChart data={points} margin={{ top: 8, right: narrow ? 4 : 12, bottom: 0, left: 0 }}>
             <CartesianGrid stroke={colors.gridline} strokeDasharray="0" vertical={false} />
             <XAxis
               dataKey="checkedAt"
@@ -132,9 +147,11 @@ export default function RankChart({ history, businessName, highlightAt = null, i
               // Recharts drops any tick label that doesn't fit inside the axis range, and the
               // first/last labels are centered on the plot edges. Insetting those points keeps
               // them (otherwise the first point silently loses its label).
-              padding={{ left: 44, right: 44 }}
+              padding={narrow ? { left: 22, right: 22 } : { left: 44, right: 44 }}
               // With many checks Recharts thins the labels; always keep the first and last date.
               interval="preserveStartEnd"
+              // Keep the labels apart: on a phone that means only a few dates.
+              minTickGap={narrow ? 28 : 8}
               stroke={colors.muted}
               tick={{ fill: colors.muted, fontSize: 11 }}
               axisLine={{ stroke: colors.gridline }}

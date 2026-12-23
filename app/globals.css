@@ -715,6 +715,18 @@ h1.section-title {
   margin: 0 0 14px;
 }
 
+/* a label after a card title wraps as one unit with it, lined up with the title's start */
+.card-title:has(.demo-badge) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+
+.card-title .demo-badge {
+  margin-left: 0;
+}
+
 .card-subtitle {
   font-size: 12px;
   color: var(--text-muted);
@@ -2445,3 +2457,179 @@ a.btn {
     animation-delay: calc(var(--d, 0) * 70ms);
   }
 }
+
+/* --- Phones (Step 6): stacked business cards, 44px tap targets, nothing scrolls sideways --- */
+
+@media (max-width: 640px) {
+  /* every control a thumb can reach comfortably */
+  .btn,
+  .segmented-option,
+  .lang-option,
+  .geo-view-toggle button,
+  .raw-tab,
+  .field input,
+  .field select,
+  .toast-action {
+    min-height: 44px;
+  }
+
+  .btn {
+    justify-content: center;
+  }
+
+  .btn.dash-add-btn {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .theme-switch,
+  .toast-close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .dash-brand {
+    min-height: 44px;
+  }
+
+  .segmented-option,
+  .lang-option {
+    min-width: 44px;
+    padding: 0 12px;
+  }
+
+  /* category tabs: each wrapped row fills the width and keeps its own hairline, so wrapping looks deliberate */
+  .tabs {
+    gap: 0;
+    border-bottom: none;
+  }
+
+  .tab {
+    flex: 1 1 auto;
+    min-height: 44px;
+    margin: 0;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+  }
+
+  .tab.active {
+    border-bottom: 2px solid var(--clay);
+  }
+
+  .site-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 4px;
+  }
+}
+
+@media (max-width: 560px) {
+  /* the business table becomes one small card per business (roles in BusinessTable keep it a table) */
+  .business-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .business-table,
+  .business-table tbody {
+    display: block;
+  }
+
+  .business-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.75fr) minmax(0, 1.4fr);
+    gap: 4px 12px;
+    padding: 4px 0 14px 12px;
+    border-bottom: 1px solid var(--gridline);
+  }
+
+  .business-table tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  .business-table tbody tr.selected {
+    box-shadow: inset 2px 0 0 var(--clay);
+  }
+
+  .business-table tbody tr.selected > :first-child {
+    box-shadow: none;
+  }
+
+  .business-table tbody th,
+  .business-table td,
+  .business-table td.num {
+    display: block;
+    padding: 0;
+    border: none;
+    text-align: left;
+  }
+
+  .business-table td.table-date {
+    text-align: right;
+  }
+
+  .business-table tbody th {
+    grid-column: 1 / -1;
+  }
+
+  .business-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .business-table .row-select {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .business-table .table-date {
+    white-space: normal;
+  }
+
+  /* the Add form's search list: coordinates are left out on a phone so it fits */
+  .mini-table .coord {
+    display: none;
+  }
+
+  .existing-queries {
+    overflow-x: visible;
+  }
+
+  /* source data: long JSON lines wrap instead of scrolling sideways */
+  .json-view {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .modal {
+    max-height: calc(100dvh - 16px);
+  }
+}
+
+@media (max-width: 420px) {
+  .page {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  /* the grid borrows the card's side padding so even 7 x 7 cells stay at least 44px wide at 360px */
+  .geo-grid {
+    gap: 2px;
+    margin-left: -8px;
+    margin-right: -8px;
+  }
+}
+

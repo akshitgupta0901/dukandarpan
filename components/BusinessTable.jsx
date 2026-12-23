@@ -43,27 +43,31 @@ export default function BusinessTable({ businesses, selectedId, onSelect, nextCh
   }
 
   return (
-    <table className="table">
-      <thead>
-        <tr>
-          <th scope="col">Business</th>
-          <th scope="col" className="num">
+    // On a phone the CSS turns each row into a small card; the explicit roles keep it a table for screen readers
+    // when its display changes, and data-label gives each value its column name on the card.
+    <table className="table business-table" role="table">
+      <thead role="rowgroup">
+        <tr role="row">
+          <th scope="col" role="columnheader">
+            Business
+          </th>
+          <th scope="col" role="columnheader" className="num">
             Rank
           </th>
-          <th scope="col" className="num">
+          <th scope="col" role="columnheader" className="num">
             Change
           </th>
-          <th scope="col" className="num">
+          <th scope="col" role="columnheader" className="num">
             Last checked
           </th>
         </tr>
       </thead>
-      <tbody>
+      <tbody role="rowgroup">
         {businesses.map((b) => {
           const selected = b.id === selectedId;
           return (
-            <tr key={b.id} className={selected ? "selected" : ""} onClick={() => onSelect(b.id)}>
-              <th scope="row" className="business-name">
+            <tr key={b.id} role="row" className={selected ? "selected" : ""} onClick={() => onSelect(b.id)}>
+              <th scope="row" role="rowheader" className="business-name">
                 {/* The button makes the row reachable by keyboard; a click anywhere on the row does the same. */}
                 <button type="button" className="row-select" aria-pressed={selected} onClick={(e) => {
                     e.stopPropagation();
@@ -72,13 +76,13 @@ export default function BusinessTable({ businesses, selectedId, onSelect, nextCh
                   {b.name}
                 </button>
               </th>
-              <td className="num">
+              <td role="cell" className="num" data-label="Rank">
                 <RankNumber badge={mapRankBadge({ found: b.found, position: b.position })} />
               </td>
-              <td className="num">
+              <td role="cell" className="num" data-label="Change">
                 <Trend trend={b.trend} change={b.trendChange} />
               </td>
-              <td className="num table-date">
+              <td role="cell" className="num table-date" data-label="Last checked">
                 {b.checkedAt ? (
                   <span title={formatFullDate(b.checkedAt)}>{formatDayTime(b.checkedAt)}</span>
                 ) : (

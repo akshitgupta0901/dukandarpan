@@ -10,6 +10,7 @@ import { gridCredits } from "../lib/geo-grid.mjs";
 import { formatScanWait } from "../lib/scan-wait.mjs";
 import { formatDay, formatDayTime, formatFullDate } from "../lib/format-date.mjs";
 import { compareScans, changeCell } from "../lib/geo-scan-compare.mjs";
+import { MAPS_RESULTS_LIMIT } from "../lib/rank-limit.mjs";
 import { useToast } from "./Toaster";
 import { GridSkeleton } from "./Skeleton";
 import {
@@ -45,8 +46,8 @@ const CHANGE_LEGEND = [
   { status: "better", text: "Better, places gained (+3)" },
   { status: "same", text: "Same (0)" },
   { status: "worse", text: "Worse, places lost (-2)" },
-  { status: "new", text: "Newly in top 20" },
-  { status: "lost", text: "Lost from top 20" },
+  { status: "new", text: `Newly in top ${MAPS_RESULTS_LIMIT}` },
+  { status: "lost", text: `Lost from top ${MAPS_RESULTS_LIMIT}` },
   { status: "unknown", text: "Could not be compared (n/a)" },
 ];
 
@@ -196,9 +197,9 @@ export default function GeoGridCard({ business }) {
   async function pickScan(id) {
     const shown = view?.scan?.id ?? null;
     setScanId(id);
-    if (id === compareId) setCompareId(null);
-    // If that scan can't be loaded, the picker goes back to the scan still on screen.
+    // If that scan can't be loaded, the picker goes back to the scan still on screen and the comparison stays.
     if (!(await load({ id }))) setScanId(shown);
+    else if (id === compareId) setCompareId(null); // a scan can't be compared with itself
   }
 
   // The scan to compare with is loaded on its own (stored data only); the diff is worked out below.

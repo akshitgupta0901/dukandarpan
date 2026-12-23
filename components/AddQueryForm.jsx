@@ -232,8 +232,8 @@ export default function AddQueryForm({ onAdded }) {
                 <th>Query</th>
                 <th>Category</th>
                 <th>Country</th>
-                <th>Lat</th>
-                <th>Lng</th>
+                <th className="coord">Lat</th>
+                <th className="coord">Lng</th>
               </tr>
             </thead>
             <tbody>
@@ -242,8 +242,8 @@ export default function AddQueryForm({ onAdded }) {
                   <td>{q.queryText}</td>
                   <td>{q.category}</td>
                   <td>{(q.country ?? DEFAULT_COUNTRY).toUpperCase()}</td>
-                  <td>{Number(q.lat).toFixed(4)}</td>
-                  <td>{Number(q.lng).toFixed(4)}</td>
+                  <td className="coord">{Number(q.lat).toFixed(4)}</td>
+                  <td className="coord">{Number(q.lng).toFixed(4)}</td>
                 </tr>
               ))}
             </tbody>
