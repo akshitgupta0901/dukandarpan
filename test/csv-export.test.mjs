@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loadHistoryCsv, historyRows, competitorRows, competitorsCsv } from "../lib/csv-export.mjs";
+import { loadHistoryCsv, historyRows, competitorRows, competitorsCsv, rangeSlug } from "../lib/csv-export.mjs";
 
 /** A tagged-template double: answers each query in turn and records the SQL text. */
 function sqlDouble(...answers) {
@@ -21,7 +21,7 @@ test("rank history: one row per check, blanks where there is no rank", async () 
     ]
   );
   const out = await loadHistoryCsv(14, { sql });
-  assert.equal(out.filename, "dukandarpan-brew-bloom-cafe-rank-history.csv");
+  assert.equal(out.filename, "dukandarpan-brew-bloom-cafe-rank-history-30-days.csv"); // 30 days when no range is given
   assert.equal(
     out.csv,
     "﻿checked_at_utc,map_rank,found_in_top_20,organic_rank,query,country\r\n" +
@@ -36,8 +36,22 @@ test("rank history: one row per check, blanks where there is no rank", async () 
 test("rank history: unknown business is null, and a business with no checks gets just the header", async () => {
   assert.equal(await loadHistoryCsv(99, { sql: sqlDouble([]).sql }), null);
   const out = await loadHistoryCsv(5, { sql: sqlDouble([{ id: 5, name: "शर्मा मिठाई" }], []).sql });
-  assert.equal(out.filename, "dukandarpan-business-5-rank-history.csv");
+  assert.equal(out.filename, "dukandarpan-business-5-rank-history-30-days.csv");
   assert.equal(out.csv, "﻿checked_at_utc,map_rank,found_in_top_20,organic_rank,query,country\r\n");
+});
+
+test("rank history: only the range picked on the chart, named in the file", async () => {
+  const day = (d) => `2026-10-${String(d).padStart(2, "0")}T17:19:13.555Z`;
+  const snaps = Array.from({ length: 30 }, (_, i) => ({ checkedAt: day(i + 1), position: 30 - i, found: true, organicPosition: null, organicChecked: false, queryText: "cafe", country: "in" }));
+  const rows = async (range) => {
+    const out = await loadHistoryCsv(14, { sql: sqlDouble([{ id: 14, name: "Brew & Bloom Cafe" }], snaps).sql, range });
+    return { name: out.filename, lines: out.csv.trim().split("\r\n").length - 1 };
+  };
+  assert.deepEqual(await rows("7"), { name: "dukandarpan-brew-bloom-cafe-rank-history-7-days.csv", lines: 8 });
+  assert.deepEqual(await rows("90"), { name: "dukandarpan-brew-bloom-cafe-rank-history-90-days.csv", lines: 30 });
+  assert.deepEqual(await rows("all"), { name: "dukandarpan-brew-bloom-cafe-rank-history-all.csv", lines: 30 });
+  assert.deepEqual(await rows("bogus"), { name: "dukandarpan-brew-bloom-cafe-rank-history-30-days.csv", lines: 30 });
+  assert.deepEqual([rangeSlug("7"), rangeSlug("all"), rangeSlug(undefined)], ["7-days", "all", "30-days"]);
 });
 
 test("rank history: a query name with commas and quotes stays one cell", () => {

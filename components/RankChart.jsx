@@ -129,7 +129,7 @@ export default function RankChart({ history, businessName, highlightAt = null, i
         <p className="empty-state" style={{ padding: 0, textAlign: "center", maxWidth: 320 }}>
           Not currently ranking for this query
           <br />
-          {businessName} hasn't appeared in the local pack in {points.length === 1 ? "the last check" : `any of the last ${points.length} checks`}.
+          {businessName} hasn't been in the top 20 in {points.length === 1 ? "the last check" : `any of the last ${points.length} checks`}.
         </p>
       </div>
     );

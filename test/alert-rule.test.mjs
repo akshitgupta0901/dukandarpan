@@ -18,7 +18,8 @@ describe("evaluateAlert (pure rule, zero I/O)", () => {
   test("found -> not_found fires 'fell_out'", () => {
     const alert = evaluateAlert({ previousFound: true, previousPosition: 4, found: false, position: null });
     assert.equal(alert.type, "fell_out");
-    assert.match(alert.message, /fell out/);
+    assert.match(alert.message, /^fell out of the top 20 \(was #\d+\)$/);
+    assert.doesNotMatch(alert.message, /local pack/);
     assert.match(alert.message, /#4/);
   });
 
@@ -75,7 +76,7 @@ describe("overtake and Telegram text", () => {
 
   test("each alert type is named in words, with no emoji", () => {
     const base = { businessName: "Zaitoon", queryText: "restaurant near VIT Vellore", category: "restaurant", message: "m" };
-    assert.equal(formatTelegramText({ ...base, type: "fell_out" }), 'Fell out of the top 20: *Zaitoon*\nm\nQuery: "restaurant near VIT Vellore" (restaurant)');
+    assert.equal(formatTelegramText({ ...base, type: "fell_out" }), 'Fell out: *Zaitoon*\nm\nQuery: "restaurant near VIT Vellore" (restaurant)');
     assert.ok(formatTelegramText({ ...base, type: "rank_drop" }).startsWith("Rank drop: *Zaitoon*"));
     assert.ok(formatTelegramText({ ...base, type: "overtaken" }).startsWith("Overtaken: *Zaitoon*"));
     for (const type of ["fell_out", "rank_drop", "overtaken", "unknown"]) {

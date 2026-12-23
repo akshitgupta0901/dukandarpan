@@ -77,6 +77,7 @@ function DashboardView({ cronSchedule = null }) {
   const [resumingId, setResumingId] = useState(null);
   const categoriesRef = useRef([]); // the latest category list, for Stop tracking / Undo
   const activeCategoryRef = useRef(null);
+  const tabsRef = useRef(null);
   const [categories, setCategories] = useState([]);
   const [demoCategories, setDemoCategories] = useState([]);
   const [activeCategory, setActiveCategory] = useState(null);
@@ -165,6 +166,17 @@ function DashboardView({ cronSchedule = null }) {
     }
     setOwnerKeys(keys);
   }, [toast]);
+
+  // On a phone the category tabs scroll sideways: keep the chosen one in view (the row only, never the page).
+  useEffect(() => {
+    const row = tabsRef.current;
+    const tab = row?.querySelector(".tab.active");
+    if (!row || !tab || row.scrollWidth <= row.clientWidth) return;
+    const left = tab.offsetLeft - row.offsetLeft;
+    if (left < row.scrollLeft || left + tab.offsetWidth > row.scrollLeft + row.clientWidth - 28) {
+      row.scrollTo({ left: Math.max(0, left - 12), behavior: "auto" });
+    }
+  }, [activeCategory, categories]);
 
   // A fresh load starts at the top. Browsers otherwise restore the old scroll position on reload, which lands
   // somewhere arbitrary once the cards have loaded. (The homepage-form link still scrolls to the Add form itself.)
@@ -564,7 +576,14 @@ function DashboardView({ cronSchedule = null }) {
           )}
 
           {categories.length > 0 && (
-            <div className="tabs" role="group" aria-label="Category">
+            <div
+              className="tabs"
+              role="group"
+              aria-label="Category"
+              ref={tabsRef}
+              // a tab reached by keyboard is scrolled fully into view (the row only, never the page)
+              onFocus={(e) => e.target.closest(".tab")?.scrollIntoView({ block: "nearest", inline: "nearest" })}
+            >
               {categories.map((cat) => (
                 <button
                   key={cat}
@@ -645,7 +664,7 @@ function DashboardView({ cronSchedule = null }) {
                         </button>
                       ))}
                     </div>
-                    <a className="btn btn-subtle" href={`/api/businesses/${selectedBusiness.id}/history.csv`} download>
+                    <a className="btn btn-subtle" href={`/api/businesses/${selectedBusiness.id}/history.csv?range=${range}`} download>
                       Download CSV
                     </a>
                   </div>

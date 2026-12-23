@@ -1997,11 +1997,21 @@ a.btn {
   border: 0;
 }
 
-/* Same-width, left-aligned alert type labels so the headlines line up (wider screens only: phones are tight). */
-@media (min-width: 561px) {
+/* Same-width, left-aligned alert type labels so every headline starts at the same place */
+.alert-badge {
+  width: 84px;
+  justify-content: flex-start;
+}
+
+@media (max-width: 560px) {
+  .alert-link {
+    gap: 8px;
+  }
+
   .alert-badge {
-    min-width: 84px;
-    justify-content: flex-start;
+    width: 72px;
+    font-size: 10px;
+    letter-spacing: 0.06em;
   }
 }
 
@@ -2582,23 +2592,35 @@ a.btn {
     padding: 0 12px;
   }
 
-  /* category tabs: each wrapped row fills the width and keeps its own hairline, so wrapping looks deliberate */
+  /* category tabs: one row that scrolls sideways, like the section nav, with the right edge faded */
   .tabs {
+    flex-wrap: nowrap;
     gap: 0;
-    border-bottom: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+
+  .tabs::-webkit-scrollbar {
+    display: none;
   }
 
   .tab {
-    flex: 1 1 auto;
+    flex: 0 0 auto;
     min-height: 44px;
     margin: 0;
     padding: 10px 12px;
-    border-bottom: 1px solid var(--border);
-    text-align: center;
+    white-space: nowrap;
   }
 
-  .tab.active {
-    border-bottom: 2px solid var(--clay);
+  .tab:last-child {
+    margin-right: 28px; /* the last tab can scroll clear of the fade */
+  }
+
+  /* inside a scrolling row an outside ring would be clipped: draw it inside the tab */
+  .tab:focus-visible {
+    outline-offset: -2px;
   }
 
   .site-footer a {
@@ -2628,7 +2650,7 @@ a.btn {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 0.75fr) minmax(0, 1.4fr);
     gap: 4px 12px;
-    padding: 4px 0 14px 12px;
+    padding: 4px 12px 14px; /* the same space on both sides, so "Last checked" clears the selected tint */
     border-bottom: 1px solid var(--gridline);
   }
 
