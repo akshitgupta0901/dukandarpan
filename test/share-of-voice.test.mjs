@@ -16,14 +16,14 @@ describe("describeShareOfVoice", () => {
 
   test("good on the map, missing from regular results: a visibility gap that names the map rank", () => {
     const r = sov({ position: 3, organicPosition: null });
-    assert.equal(r.organicText, "Not ranking organically");
+    assert.equal(r.organicText, "Not ranking");
     assert.equal(r.organicMissing, true);
-    assert.match(r.gap, /You show up on the map at #3, but not in the regular Google results/);
+    assert.match(r.gap, /You show up on Google Maps at #3, but not in Google Search results/);
   });
 
   test("good on the map, far down the regular results: a gap that names both ranks", () => {
     const r = sov({ position: 2, organicPosition: 12 });
-    assert.match(r.gap, /#2 on the map but only #12/);
+    assert.match(r.gap, /#2 on Google Maps but only #12 in Google Search results/);
   });
 
   test("a regular-results rank just inside the cutoff is not a gap; at the cutoff it is", () => {
@@ -42,7 +42,7 @@ describe("describeShareOfVoice", () => {
     assert.equal(r.gap, null);
   });
 
-  test("never checked: says so, and never claims 'not ranking organically'", () => {
+  test("never checked: says so, and never claims 'not in Google Search results'", () => {
     const r = describeShareOfVoice({ found: null, position: null, organicChecked: false, organicPosition: null });
     assert.equal(r.mapText, "Not checked yet");
     assert.equal(r.organicText, "Not checked yet");

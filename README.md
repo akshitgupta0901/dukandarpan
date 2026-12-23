@@ -21,7 +21,7 @@ It tracks a set of businesses against real Google Maps (and regular Google) resu
 - **Overtake alerts.** When a competitor that was behind you passes you and you are still ranked #10 or better, you get an alert naming them
   ("Kettle & Crumb just outranked you (you are now #3, they are #2)"), plus the usual alerts for a drop of 3+ places or
   falling out of the top 20. Alerts go to Telegram and show on the dashboard.
-- **Share of voice.** "Map Pack: #3 | Organic: not ranking organically", with a plain-language note when you are
+- **Share of voice.** "Google Maps: #3 | Google Search: Not ranking", with a plain-language note when you are
   strong on the map but invisible in regular Google results.
 - **Competitor teardown.** Two plain sentences on what your listing is missing compared with the top 3, quoting the
   exact numbers (reviews vs their average, rating, website, claimed listing, phone, closing time, online ordering),
@@ -82,7 +82,7 @@ another, write an adapter in `lib/providers/` and register it in `index.mjs`.
   Only the first 20 map results are visible, so a rank past 20 is shown as "Not in top 20".
 - **Raw responses are kept** (`raw_results`, one row per engine): the Maps response on every check, and the regular-results
   (organic) response too on manual checks that run it. The Maps responses power competitor lists, review growth, overtake
-  detection and the benchmark with no further credits, and "View source data" shows both in Maps / Organic tabs.
+  detection and the benchmark with no further credits, and "View source data" shows both in Maps / Google Search tabs.
 - **Spare key.** If the first account reports it has run out of searches, an optional second key
   (`SEARCH_API_KEY_2`) is used automatically, and a key seen out is skipped for an hour. Keys never appear in logs or errors.
 - **Retries.** The scheduled run retries a failed query once, with a 3-second gap between searches.

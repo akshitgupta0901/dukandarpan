@@ -35,8 +35,8 @@ describe("rankBadge: not ranking", () => {
     assert.deepEqual(rankBadge({}), { tone: "crimson", band: "none", label: "Not in top 20", value: null, top3: false });
   });
 
-  test("in regular results: 'Not ranking organically'", () => {
-    assert.deepEqual(rankBadge({ position: null, kind: "organic" }), { tone: "crimson", band: "none", label: "Not ranking organically", value: null, top3: false });
+  test("in Google Search results: 'Not ranking'", () => {
+    assert.deepEqual(rankBadge({ position: null, kind: "organic" }), { tone: "crimson", band: "none", label: "Not ranking", value: null, top3: false });
   });
 
   test("invalid ranks count as not ranking, never as a made-up number", () => {
@@ -98,7 +98,7 @@ describe("mapRankBadge / organicRankBadge", () => {
 
   test("organic: ranked, not ranking, and never looked up", () => {
     assert.deepEqual(organicRankBadge({ checked: true, position: 3 }), { tone: "green", band: "top", label: "#3", value: 3, top3: true });
-    assert.equal(organicRankBadge({ checked: true, position: null }).label, "Not ranking organically");
+    assert.equal(organicRankBadge({ checked: true, position: null }).label, "Not ranking");
     assert.equal(organicRankBadge({ checked: false, position: null }).label, "Not checked yet");
     assert.equal(organicRankBadge({ checked: false, position: 4 }).tone, "muted");
     assert.equal(organicRankBadge({}).tone, "muted");

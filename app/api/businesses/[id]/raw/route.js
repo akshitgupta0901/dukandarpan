@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 /**
  * GET /api/businesses/:id/raw
  * The latest STORED search response for the business's query (raw_results), one per engine, for
- * the "View source data" modal's Maps and Organic tabs: each with its payload, when it was
+ * the "View source data" modal's Maps and Google Search tabs: each with its payload, when it was
  * fetched and the engine, plus the query text. Read-only: it never runs a search. Any API key
  * is stripped (see lib/raw-data.mjs and lib/redact.mjs).
  * A business with nothing stored yet gets a clean 404 with a message the UI can show as is.

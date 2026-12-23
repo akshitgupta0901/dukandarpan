@@ -34,7 +34,7 @@ async function copyText(text) {
 
 /**
  * The latest STORED search responses for a business's query, as syntax-highlighted JSON in two
- * tabs: "Maps" (every check) and "Organic" (saved on manual checks for queries with a place name).
+ * tabs: "Maps" (every check) and "Google Search" (saved on manual checks for queries with a place name).
  * Loaded from /api/businesses/:id/raw (no search call). Long responses are collapsed to the first
  * lines with a "Show all" button so the modal never has to render thousands of lines at once.
  */

@@ -25,7 +25,7 @@ OpenStreetMap Nominatim (turns a typed place name into coordinates when a query 
 - Managing searches without a login: the browser that added a search holds its owner key and can edit it, stop tracking it (with Undo) and resume it later. Stopped searches are never searched and are hidden everywhere. Older searches can be claimed with `npm run query:claim`. `lib/owner-key.mjs`, `lib/query-manage.mjs`, migration `0014`
 - Competitor panel with review growth, benchmark against the top 3, and listing-health checklist. `lib/competitors.mjs`, `lib/benchmark.mjs`
 - Alerts for rank drops, falling out of the top 20, and being overtaken by a named competitor, shown on the dashboard and sent to Telegram. The dashboard list shows the newest 5 with See more, filtered by business, category or all, paged on the server. `lib/alerts.mjs`, `lib/telegram.mjs`, `lib/alerts-feed.mjs`
-- Share of Voice: Map Pack rank next to organic rank. `lib/share-of-voice.mjs`
+- Share of Voice: the Google Maps rank next to the Google Search (regular results) rank. `lib/share-of-voice.mjs`
 - Deterministic competitor teardown in English and Hinglish. `lib/teardown.mjs`
 - Share on WhatsApp (`wa.me` link, no backend). `lib/share-text.mjs`
 - Demo mode: a clearly labeled sample category with 30 days of generated history and two local grid scans, never searched live. `lib/demo-data.mjs`, `lib/demo-geo-scan.mjs`
@@ -40,7 +40,7 @@ OpenStreetMap Nominatim (turns a typed place name into coordinates when a query 
 - A map rank past 20 reads as "Not in top 20", so a move from #19 to #21 fires a "fell out" alert.
 - The scheduled run is sequential with 3-second gaps, so it suits a handful of queries, not hundreds.
 - A business tracked on two queries is not supported (the code assumes one query per business).
-- Organic matching is name-based, so a business listed only under an aggregator page with a different name reads "not ranking organically".
+- Organic matching is name-based, so a business listed only under an aggregator page with a different name reads "Not ranking" in Google Search.
 - A local grid scan is centred on the tracked query's location, not on the shop's own address, and keeps only the top 5 listings seen at each point.
 - A scan runs up to 49 searches in one request (a few at a time), so the host must allow requests of up to about 60 seconds.
 - The Telegram bot only sends alerts; it has no commands.

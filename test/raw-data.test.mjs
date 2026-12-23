@@ -57,16 +57,16 @@ describe("redactSecrets", () => {
   });
 });
 
-describe("buildRawView: two tabs, Maps and Organic", () => {
+describe("buildRawView: two tabs, Maps and Google Search", () => {
   const business = { id: 10, name: "Café Laylat" };
   const organic = JSON.parse(fs.readFileSync(path.join(FIXTURES, "organic_cafe.json"), "utf8"));
   const mapsRow = { id: 7, engine: "google_maps", payload: cafe, checkedAt: "2026-10-07T12:00:00.000Z" };
   const organicRow = { id: 8, engine: "google", payload: organic, checkedAt: "2026-10-07T12:00:01.000Z" };
   const view = (rows, extra = {}) => buildRawView({ business, queryText: "cafe near VIT Vellore", isDemo: false, rows, ...extra });
 
-  test("always two tabs, Maps first then Organic, each with its payload when it exists", () => {
+  test("always two tabs, Maps first then Google Search, each with its payload when it exists", () => {
     const v = view([organicRow, mapsRow]); // order of the rows doesn't matter
-    assert.deepEqual(v.tabs.map((t) => [t.label, t.available]), [["Maps", true], ["Organic", true]]);
+    assert.deepEqual(v.tabs.map((t) => [t.label, t.available]), [["Maps", true], ["Google Search", true]]);
     assert.deepEqual(v.tabs[0].payload, cafe);
     assert.deepEqual(v.tabs[1].payload, organic);
     assert.equal(v.tabs[0].rawResultId, 7);
@@ -86,11 +86,11 @@ describe("buildRawView: two tabs, Maps and Organic", () => {
     assert.equal(view([mapsRow, { ...organicRow, payload: { organic_results: [] } }]).tabs[1].engine, "google");
   });
 
-  test("no organic response yet: the Organic tab is empty with the exact message, and Maps is unaffected", () => {
+  test("no organic response yet: the Google Search tab is empty with the exact message, and Maps is unaffected", () => {
     const v = view([mapsRow]);
     assert.equal(v.tabs[1].available, false);
     assert.equal(v.tabs[1].payload, null);
-    assert.equal(v.tabs[1].emptyMessage, "Organic results are saved on manual 'Run check now' runs for businesses with a place name");
+    assert.equal(v.tabs[1].emptyMessage, "Google Search results are saved on manual 'Run check now' runs for businesses with a place name");
     assert.equal(v.tabs[1].emptyMessage, ORGANIC_MISSING_MESSAGE);
     assert.equal(v.tabs[0].available, true);
     assert.equal(v.tabs[0].emptyMessage, null);
@@ -169,7 +169,7 @@ describe("loadRawView (with a fake sql)", () => {
     assert.deepEqual(out.view.tabs.map((t) => t.available), [true, true]);
   });
 
-  test("only a maps response stored (the cron, or no place name): the Organic tab is empty, not an error", async () => {
+  test("only a maps response stored (the cron, or no place name): the Google Search tab is empty, not an error", async () => {
     const out = await loadRawView(1, { sql: fakeSql([business], [tracked], [{ id: 9, engine: "google_maps", payload: {}, checkedAt: "2026-10-07T12:00:00Z" }]), secrets: [] });
     assert.equal(out.kind, "ok");
     assert.deepEqual(out.view.tabs.map((t) => t.available), [true, false]);

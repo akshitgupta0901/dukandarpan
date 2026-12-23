@@ -2040,7 +2040,7 @@ a.btn {
   border-top: 1px solid var(--gridline);
 }
 
-/* --- Maps / Organic tabs in the source data modal --- */
+/* --- Maps / Google Search tabs in the source data modal --- */
 
 .raw-tabs {
   display: flex;

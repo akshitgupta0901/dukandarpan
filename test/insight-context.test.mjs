@@ -23,7 +23,7 @@ describe("summarizeRankHistory (pure, zero I/O)", () => {
   test("single not_found snapshot", () => {
     assert.equal(
       summarizeRankHistory([{ position: null, checkedAt: "2026-01-01" }]),
-      "Not currently appearing in the local pack (only one check on record)."
+      "Not in the top 20 on Google Maps right now (only one check on record)."
     );
   });
 
@@ -68,7 +68,7 @@ describe("summarizeRankHistory (pure, zero I/O)", () => {
       { position: 4, checkedAt: "2026-01-01" },
       { position: null, checkedAt: "2026-01-02" },
     ];
-    assert.equal(summarizeRankHistory(history), "Was ranking #4 but fell out of the local pack over the last 2 checks.");
+    assert.equal(summarizeRankHistory(history), "Was ranking #4 but fell out of the top 20 on Google Maps over the last 2 checks.");
   });
 
   test("not_found -> found (recovered)", () => {
@@ -78,7 +78,7 @@ describe("summarizeRankHistory (pure, zero I/O)", () => {
     ];
     assert.equal(
       summarizeRankHistory(history),
-      "Wasn't appearing in the local pack but is now ranking #6 (last 2 checks)."
+      "Wasn't in the top 20 on Google Maps but is now ranking #6 (last 2 checks)."
     );
   });
 
@@ -87,7 +87,7 @@ describe("summarizeRankHistory (pure, zero I/O)", () => {
       { position: null, checkedAt: "2026-01-01" },
       { position: null, checkedAt: "2026-01-02" },
     ];
-    assert.equal(summarizeRankHistory(history), "Hasn't appeared in the local pack in any of the last 2 checks.");
+    assert.equal(summarizeRankHistory(history), "Hasn't been in the top 20 on Google Maps in any of the last 2 checks.");
   });
 
   test("only the last maxChecks entries are considered", () => {
@@ -130,7 +130,7 @@ describe("summarizeCompetitors (pure, zero I/O)", () => {
       position: null,
       competitors: [{ position: 1, title: "Katpadi Kitchen" }],
     });
-    assert.equal(text, "Not currently ranking in the local pack. Businesses currently appearing: Katpadi Kitchen.");
+    assert.equal(text, "Not in the top 20 on Google Maps right now. Businesses in it now: Katpadi Kitchen.");
   });
 
   test("never checked (found: null), no competitor data available", () => {
@@ -154,7 +154,7 @@ describe("summarizeCompetitors (pure, zero I/O)", () => {
       },
       { maxNames: 2 }
     );
-    assert.equal(text, "Not currently ranking in the local pack. Businesses currently appearing: A, B.");
+    assert.equal(text, "Not in the top 20 on Google Maps right now. Businesses in it now: A, B.");
   });
 });
 
@@ -179,7 +179,7 @@ describe("buildInsightContext", () => {
 describe("selectRecommendation (rule layer, pure)", () => {
   const h = (...positions) => positions.map((position, i) => ({ position, checkedAt: `2026-01-0${i + 1}` }));
 
-  test("rule 1: fell out of the local pack entirely", () => {
+  test("rule 1: fell out of the top 20 entirely", () => {
     const r = selectRecommendation({
       history: h(2, 3, null),
       found: false,
@@ -189,7 +189,7 @@ describe("selectRecommendation (rule layer, pure)", () => {
     assert.equal(r.rule, "droppedOut");
     assert.equal(
       r.text,
-      "You've dropped out of the local pack for this search. Check that your Google Business Profile is claimed, verified, and has accurate hours/category."
+      "You've dropped out of the top 20 on Google Maps for this search. Check that your Google Business Profile is claimed, verified, and has accurate hours/category."
     );
   });
 
@@ -257,4 +257,29 @@ describe("selectRecommendation (rule layer, pure)", () => {
     const r = selectRecommendation({ history: h(1, 9, 2, 2), found: true, position: 2, competitors: [] }, { maxChecks: 2 });
     assert.equal(r.rule, "stable");
   });
+});
+
+test("no advice sentence says \"local pack\" or \"the pack\" (the rule is the top 20 on Google Maps)", () => {
+  const at = (d) => `2026-10-${String(d).padStart(2, "0")}T00:00:00Z`;
+  const histories = [
+    [],
+    [{ checkedAt: at(1), position: null }],
+    [{ checkedAt: at(1), position: 4 }],
+    [{ checkedAt: at(1), position: 4 }, { checkedAt: at(2), position: null }],
+    [{ checkedAt: at(1), position: null }, { checkedAt: at(2), position: 6 }],
+    [{ checkedAt: at(1), position: null }, { checkedAt: at(2), position: null }],
+    [{ checkedAt: at(1), position: 3 }, { checkedAt: at(2), position: null }, { checkedAt: at(3), position: 3 }],
+    [{ checkedAt: at(1), position: 9 }, { checkedAt: at(2), position: 2 }],
+    [{ checkedAt: at(1), position: 2 }, { checkedAt: at(2), position: 9 }],
+  ];
+  const sentences = [
+    ...Object.values(RECOMMENDATIONS),
+    ...histories.map((h) => summarizeRankHistory(h)),
+    summarizeCompetitors({ found: true, position: 3, competitors: [{ position: 1, title: "A" }] }),
+    summarizeCompetitors({ found: true, position: 1, competitors: [] }),
+    summarizeCompetitors({ found: false, position: null, competitors: [{ position: 1, title: "A" }] }),
+    summarizeCompetitors({ found: false, position: null, competitors: [] }),
+  ];
+  assert.ok(sentences.length > 10);
+  for (const text of sentences) assert.doesNotMatch(String(text), /local pack|\bthe pack\b/i, text);
 });
