@@ -18,18 +18,18 @@ import ShareOfVoice from "./ShareOfVoice";
 import WhatsAppShare from "./WhatsAppShare";
 import ViewRawButton from "./ViewRawButton";
 import OverviewStrip from "./OverviewStrip";
-import { ToastProvider, useToast } from "./Toaster";
+import { ToastProvider } from "./Toaster";
 import { TableSkeleton, ChartSkeleton, TilesSkeleton, ListSkeleton, GridSkeleton } from "./Skeleton";
 import { fetchJson } from "../lib/fetch-json.mjs";
 import { findPointForAlert } from "../lib/alert-focus.mjs";
 import { parseDashboardParams, buildDashboardSearch, isHeroLink } from "../lib/dashboard-url.mjs";
-import { overviewStats, nextDailyRun } from "../lib/overview-stats.mjs";
+import { overviewStats, nextDailyRun, alertsSince } from "../lib/overview-stats.mjs";
 import { RANGES, DEFAULT_RANGE, parseRange, withRange, filterHistory } from "../lib/chart-range.mjs";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const HIGHLIGHT_MS = 4000; // how long a chart point stays highlighted after an alert is clicked
 const STALE_AFTER_DAYS = 2;
-const ALERTS_LIMIT = 20; // the alerts list loads the newest 20; the Overview's alert count knows that
+const COUNT_REFRESH_MS = 10 * 60 * 1000; // the 7-day alert count follows the clock in 10-minute steps
 
 /** Whole days since the newest check in `businesses`, or null if it's fresh (or nothing was ever checked). */
 function staleDaysAgo(businesses) {
@@ -49,7 +49,6 @@ export default function Dashboard(props) {
 }
 
 function DashboardView({ cronSchedule = null }) {
-  const toast = useToast();
   const [categories, setCategories] = useState([]);
   const [demoCategories, setDemoCategories] = useState([]);
   const [activeCategory, setActiveCategory] = useState(null);
@@ -78,10 +77,10 @@ function DashboardView({ cronSchedule = null }) {
   const highlightTimer = useRef(null);
   const scrollTimer = useRef(null);
 
-  const [alerts, setAlerts] = useState([]);
-  const [alertsLoading, setAlertsLoading] = useState(false);
-  const [alertsError, setAlertsError] = useState(null);
-  const [alertsLoaded, setAlertsLoaded] = useState(false); // whether the list has loaded at least once
+  // The Alerts section loads its own pages (components/AlertsPanel.jsx); bumping this reloads it after a check.
+  const [alertsRefreshKey, setAlertsRefreshKey] = useState(0);
+  // The Overview tile's count: this business's alerts in the last 7 days, counted on the server.
+  const [alertCount, setAlertCount] = useState({ for: null, count: null, status: "loading" });
   // "Now" for the Overview tiles: moves on every minute and when the tab comes back, so the next daily check
   // and the 7-day alert window never go stale on a page left open.
   const [now, setNow] = useState(() => Date.now());
@@ -146,25 +145,22 @@ function DashboardView({ cronSchedule = null }) {
     }
   }
 
-  async function loadAlerts() {
-    setAlertsLoading(true);
-    setAlertsError(null);
-    try {
-      const json = await fetchJson(`/api/alerts?limit=${ALERTS_LIMIT}`);
-      setAlerts(json.alerts);
-      setAlertsLoaded(true);
-    } catch (err) {
-      setAlertsError(err.message);
-      toast({ message: `Couldn't load the alerts: ${err.message}`, tone: "error" });
-    } finally {
-      setAlertsLoading(false);
-    }
-  }
-
   useEffect(() => {
     loadCategories();
-    loadAlerts();
   }, []);
+
+  const countStep = Math.floor(now / COUNT_REFRESH_MS);
+  useEffect(() => {
+    if (!selectedId) return undefined;
+    let cancelled = false;
+    setAlertCount({ for: selectedId, count: null, status: "loading" });
+    fetchJson(`/api/alerts?count=1&businessId=${selectedId}&since=${encodeURIComponent(alertsSince(Date.now()))}`)
+      .then((json) => !cancelled && setAlertCount({ for: selectedId, count: json.count, status: "ready" }))
+      .catch(() => !cancelled && setAlertCount({ for: selectedId, count: null, status: "error" }));
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedId, alertsRefreshKey, countStep]);
 
   useEffect(() => {
     if (!activeCategory) return;
@@ -334,17 +330,18 @@ function DashboardView({ cronSchedule = null }) {
   // the stale-data banner), the chart/competitors, and the alerts list.
   async function handleChecked() {
     setDetailRefreshKey((k) => k + 1);
-    await Promise.all([refreshBusinesses(), loadAlerts()]);
+    setAlertsRefreshKey((k) => k + 1);
+    await refreshBusinesses();
   }
 
   const selectedBusiness = businesses.find((b) => b.id === selectedId) ?? null;
   // The tiles wait for this business's own history, so they never show another business's numbers.
-  // An empty alerts list only means "none" once it has loaded; a failed load (even a refresh) makes the count unknown.
-  const alertsStatus = alertsError ? "error" : alertsLoaded ? "ready" : "loading";
+  // The count belongs to one business; until this business's count is in, the tile says it is loading.
+  const alertsStatus = alertCount.for === selectedId ? alertCount.status : "loading";
   const stats = useMemo(() => {
     if (!selectedBusiness || historyFor !== selectedBusiness.id || detailLoading) return null;
-    return { now, data: overviewStats({ business: selectedBusiness, history, alerts, alertsLimit: ALERTS_LIMIT, alertsStatus, cronSchedule, now }) };
-  }, [selectedBusiness, historyFor, detailLoading, history, alerts, alertsStatus, cronSchedule, now]);
+    return { now, data: overviewStats({ business: selectedBusiness, history, alertsCount: alertCount.count, alertsStatus, cronSchedule, now }) };
+  }, [selectedBusiness, historyFor, detailLoading, history, alertCount, alertsStatus, cronSchedule, now]);
   // When the daily check runs next: never-checked businesses say "Waiting for the first check" with this time.
   const nextCheckAt = nextDailyRun(cronSchedule, now);
   const realCategories = categories.filter((c) => !demoCategories.includes(c));
@@ -539,7 +536,7 @@ function DashboardView({ cronSchedule = null }) {
           <h2 className="section-title" id="alerts-title">
             Alerts
           </h2>
-          <AlertsPanel alerts={alerts} loading={alertsLoading} error={alertsError} onRefresh={loadAlerts} onSelectAlert={handleAlertClick} />
+          <AlertsPanel business={selectedBusiness} category={activeCategory} onSelectAlert={handleAlertClick} refreshKey={alertsRefreshKey} />
         </section>
 
         <section id="add-search" className="dash-section" tabIndex={-1} aria-labelledby="add-search-title">

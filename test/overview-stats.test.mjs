@@ -8,6 +8,7 @@ import {
   changeOverDays,
   bestRank,
   recentAlerts,
+  alertsSince,
   parseDailyCron,
   nextDailyRun,
   cronScheduleFrom,
@@ -83,30 +84,20 @@ describe("bestRank", () => {
 });
 
 describe("recentAlerts", () => {
-  const now = T0 + 10 * DAY;
-  const alert = (businessId, day) => ({ businessId, createdAt: at(day) });
-
-  test("counts this business's alerts in the last 7 days when the list covers them", () => {
-    const list = [alert(1, 9), alert(2, 9), alert(1, 5), alert(1, 2)]; // day 2 is 8 days ago
-    assert.deepEqual(recentAlerts(list, 1, { now, limit: 20 }), { count: 2, atLeast: false, reason: null });
-    assert.deepEqual(recentAlerts([], 1, { now }), { count: 0, atLeast: false, reason: null });
+  test("the server's count for this business", () => {
+    assert.deepEqual(recentAlerts({ count: 4, status: "ready" }), { count: 4, reason: null });
+    assert.deepEqual(recentAlerts({ count: 0, status: "ready" }), { count: 0, reason: null });
   });
 
-  test("a full list that reaches back past the window is complete", () => {
-    const list = [alert(1, 9), alert(2, 8), alert(2, 1)];
-    assert.deepEqual(recentAlerts(list, 1, { now, limit: 3 }), { count: 1, atLeast: false, reason: null });
+  test("still loading or failed: unknown, never zero", () => {
+    assert.deepEqual(recentAlerts({ count: null, status: "loading" }), { count: null, reason: "Alerts are still loading" });
+    assert.deepEqual(recentAlerts({ count: null, status: "error" }), { count: null, reason: "Alerts didn't load" });
+    assert.deepEqual(recentAlerts({ count: "3", status: "ready" }), { count: null, reason: "Alerts didn't load" });
+    assert.equal(overviewStats({ business: { id: 1 }, history: [], alertsStatus: "error", now: T0 }).alerts.count, null);
   });
 
-  test("a list that is still loading or failed to load is unknown, never zero", () => {
-    assert.deepEqual(recentAlerts([], 1, { now, status: "loading" }), { count: null, atLeast: false, reason: "Alerts are still loading" });
-    assert.deepEqual(recentAlerts([], 1, { now, status: "error" }), { count: null, atLeast: false, reason: "Alerts didn't load" });
-    assert.equal(overviewStats({ business: { id: 1 }, history: [], alerts: [], alertsStatus: "error", now }).alerts.count, null);
-  });
-
-  test("a full list that stops inside the window: a lower bound, or unknown when zero", () => {
-    const list = [alert(1, 9), alert(2, 9), alert(2, 8)];
-    assert.deepEqual(recentAlerts(list, 1, { now, limit: 3 }), { count: 1, atLeast: true, reason: null });
-    assert.deepEqual(recentAlerts(list, 7, { now, limit: 3 }), { count: null, atLeast: false, reason: "Not in the latest 3 alerts" });
+  test("the window starts 7 days before now", () => {
+    assert.equal(alertsSince(Date.UTC(2026, 11, 23, 9, 0)), "2026-12-16T09:00:00.000Z");
   });
 });
 
@@ -140,13 +131,13 @@ describe("overviewStats", () => {
   const now = T0 + 10 * DAY;
 
   test("a demo business gets no next-check promise", () => {
-    const s = overviewStats({ business: { id: 1, isDemo: true, found: true, position: 3, checkedAt: at(9) }, history: [], alerts: [], cronSchedule: "0 3 * * *", now });
+    const s = overviewStats({ business: { id: 1, isDemo: true, found: true, position: 3, checkedAt: at(9) }, history: [], cronSchedule: "0 3 * * *", now });
     assert.equal(s.lastChecked.nextAt, null);
     assert.equal(s.lastChecked.isDemo, true);
   });
 
   test("a never-checked business: every tile explains itself", () => {
-    const s = overviewStats({ business: { id: 2, isDemo: false, found: null, position: null, checkedAt: null }, history: [], alerts: [], cronSchedule: "0 3 * * *", now });
+    const s = overviewStats({ business: { id: 2, isDemo: false, found: null, position: null, checkedAt: null }, history: [], cronSchedule: "0 3 * * *", now });
     assert.deepEqual(s.rank, { found: null, position: null });
     assert.equal(s.change.reason, "No checks yet");
     assert.equal(s.best.reason, "No checks yet");
@@ -156,7 +147,7 @@ describe("overviewStats", () => {
 
   test("matches the chart for a demo-like 30-day history", () => {
     const positions = [12, 11, 10, 12, 11, 10, 9, 9, 11, 9, 9, 9, 13, 11, 9, 8, 7, 8, 7, 7, 6, 4, 6, 4, 5, 5, 3, 5, 2, 3];
-    const s = overviewStats({ business: { id: 14, isDemo: true, found: true, position: 3, checkedAt: at(29) }, history: daily(positions), alerts: [], now: T0 + 90 * DAY });
+    const s = overviewStats({ business: { id: 14, isDemo: true, found: true, position: 3, checkedAt: at(29) }, history: daily(positions), now: T0 + 90 * DAY });
     assert.deepEqual(s.change, { delta: 3, kind: "better", from: 6, to: 3, reason: null }); // day 22 (#6) to day 29 (#3)
     assert.equal(s.best.position, 2);
   });

@@ -1141,21 +1141,20 @@ a.btn {
 }
 
 .alert-body {
+  display: block;
   min-width: 0;
 }
 
 .alert-headline {
+  display: block;
   color: var(--text-primary);
 }
 
 .alert-meta {
+  display: block;
   color: var(--text-muted);
   font-size: 12px;
   margin-top: 2px;
-}
-
-.alert-delivery-ok {
-  color: var(--text-muted);
 }
 
 .alert-delivery-fail {
@@ -1938,12 +1937,37 @@ a.btn {
   border: 0;
 }
 
-/* Same-width alert badges so the headlines line up (wider screens only: phones are already tight). */
+/* Same-width, left-aligned alert type labels so the headlines line up (wider screens only: phones are tight). */
 @media (min-width: 561px) {
   .alert-badge {
     min-width: 84px;
-    justify-content: center;
+    justify-content: flex-start;
   }
+}
+
+/* day headings in the alerts list, and the See more / Show less row under it */
+.alert-day + .alert-day {
+  margin-top: 14px;
+}
+
+.alert-day-title {
+  margin: 0 0 2px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.alerts-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--gridline);
 }
 
 /* --- Maps / Organic tabs in the source data modal --- */

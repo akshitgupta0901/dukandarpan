@@ -88,10 +88,10 @@ function BestTile({ best, now }) {
   );
 }
 
-function AlertsTile({ alerts, isDemo, dataEnd }) {
+function AlertsTile({ alerts, isDemo, dataEnd, now }) {
   const label = "Alerts, 7 days";
-  // The other tiles follow the (old) sample data; this one counts the last 7 days, so say so for the demo.
-  const demoNote = isDemo && dataEnd ? ` · the sample data ends ${formatDay(dataEnd)}` : "";
+  // The other tiles follow old sample data; this one counts the last 7 days, so say when the sample stops.
+  const demoNote = isDemo && dataEnd && now - dataEnd > STALE_MS ? ` · the sample data ends ${formatDay(dataEnd)}` : "";
   if (alerts.count === null) {
     return (
       <Tile label={label} note={alerts.reason}>
@@ -100,11 +100,8 @@ function AlertsTile({ alerts, isDemo, dataEnd }) {
     );
   }
   return (
-    <Tile label={label} note={alerts.atLeast ? "At least this many: older alerts aren't loaded" : `For this business${demoNote}`}>
-      <span className="stat-number">
-        {alerts.count}
-        {alerts.atLeast && "+"}
-      </span>
+    <Tile label={label} note={`For this business${demoNote}`}>
+      <span className="stat-number">{alerts.count}</span>
     </Tile>
   );
 }
@@ -134,7 +131,7 @@ export default function OverviewStrip({ business, stats, now }) {
         <RankTile rank={stats.rank} />
         <ChangeTile change={stats.change} />
         <BestTile best={stats.best} now={now} />
-        <AlertsTile alerts={stats.alerts} isDemo={stats.lastChecked.isDemo} dataEnd={stats.lastChecked.at} />
+        <AlertsTile alerts={stats.alerts} isDemo={stats.lastChecked.isDemo} dataEnd={stats.lastChecked.at} now={now} />
         <LastCheckedTile lastChecked={stats.lastChecked} />
       </dl>
     </div>
