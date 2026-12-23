@@ -2,17 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { fetchJson } from "../lib/fetch-json.mjs";
+import { formatDayTime, formatFullDate } from "../lib/format-date.mjs";
 import BenchmarkPanel from "./BenchmarkPanel";
-
-function formatGeneratedAt(iso) {
-  if (!iso) return "";
-  return new Date(iso).toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
 
 const LANGUAGES = [
   { value: "en", label: "English" },
@@ -25,20 +16,15 @@ const LANGUAGES = [
  * changes) this only ever GETs the cached text -- recomputing it (POST) happens
  * strictly on the button click below, never automatically. The cache holds one
  * language at a time, so switching language shows an empty card until
- * "Get insight" is clicked. When there is nothing to compare (the business isn't
+ * "Get advice" is clicked. When there is nothing to compare (the business isn't
  * in the top 20, or no other listing was found) the text is the older rule-based
  * advice, which is English only. `onInsightChange` lets the parent use the
  * current text (the WhatsApp summary).
  */
 
-const SOURCE_LABELS = {
-  teardown: { label: "Teardown", title: "Written from your stored search results: your listing compared with the top listings" },
-  rules: { label: "Rule-based", title: "Written by built-in rules from your rank history" },
-};
 export default function InsightCard({ businessId, onInsightChange }) {
   const [insight, setInsight] = useState(null);
   const [generatedAt, setGeneratedAt] = useState(null);
-  const [source, setSource] = useState(null);
   const [benchmark, setBenchmark] = useState(null);
   const [fresh, setFresh] = useState(false);
   const [language, setLanguage] = useState("en"); // what the owner asked for
@@ -48,7 +34,6 @@ export default function InsightCard({ businessId, onInsightChange }) {
 
   function applyInsight(json) {
     setInsight(json.insight);
-    setSource(json.source ?? null);
     setGeneratedAt(json.generatedAt);
     setFresh(json.fresh);
     setTextLanguage(json.language ?? "en");
@@ -58,7 +43,6 @@ export default function InsightCard({ businessId, onInsightChange }) {
     let cancelled = false;
     setInsight(null);
     setGeneratedAt(null);
-    setSource(null);
     setFresh(false);
     setError(null);
     fetchJson(`/api/businesses/${businessId}/insight?lang=${language}`)
@@ -98,7 +82,7 @@ export default function InsightCard({ businessId, onInsightChange }) {
     }
   }
 
-  const buttonLabel = insight && fresh ? "Refresh insight" : "Get insight";
+  const buttonLabel = insight ? "Refresh advice" : "Get advice";
 
   return (
     <div className="card">
@@ -131,16 +115,9 @@ export default function InsightCard({ businessId, onInsightChange }) {
         <p className="loading">Working…</p>
       ) : insight ? (
         <div>
-          <p className="insight-text">
-            {insight}
-            {SOURCE_LABELS[source] && (
-              <span className="source-tag" title={SOURCE_LABELS[source].title}>
-                {SOURCE_LABELS[source].label}
-              </span>
-            )}
-          </p>
+          <p className="insight-text">{insight}</p>
           <p className="alert-meta">
-            Updated {formatGeneratedAt(generatedAt)}
+            Updated <span title={formatFullDate(generatedAt)}>{formatDayTime(generatedAt)}</span>
             {!fresh && " · more than 24h old"}
             {language === "hinglish" && textLanguage !== "hinglish" && " · Hinglish isn't available right now, so this is in English"}
           </p>
@@ -148,8 +125,8 @@ export default function InsightCard({ businessId, onInsightChange }) {
       ) : (
         <p className="empty-state">
           {language === "hinglish"
-            ? 'No Hinglish recommendation yet — click "Get insight" to write one.'
-            : 'No recommendation yet — click "Get insight" to get one based on this business\'s rank history and competitors.'}
+            ? 'No Hinglish advice yet. Press "Get advice" to write one.'
+            : 'No advice yet. Press "Get advice" for advice based on this business\'s rank history and competitors.'}
         </p>
       )}
 

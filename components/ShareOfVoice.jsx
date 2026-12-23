@@ -2,12 +2,8 @@
 
 import { describeShareOfVoice } from "../lib/share-of-voice.mjs";
 import { mapRankBadge, organicRankBadge } from "../lib/rank-badge.mjs";
-import DemoBadge from "./DemoBadge";
-import RankBadge from "./RankBadge";
-
-function formatDay(iso) {
-  return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
-}
+import { formatDay, formatFullDate } from "../lib/format-date.mjs";
+import RankNumber from "./RankNumber";
 
 /**
  * "Map Pack: #2 | Organic: #12" for the selected business, plus a short visibility-gap
@@ -28,26 +24,25 @@ export default function ShareOfVoice({ business, action = null }) {
       <div className="alerts-header">
         <h3 className="card-title">
           Share of voice — {business.name}
-          {business.isDemo && <DemoBadge />}
         </h3>
         {action}
       </div>
       <div className="sov-row" aria-label={`Map Pack: ${sov.mapText}. Organic: ${sov.organicText}.`}>
         <div className="sov-stat">
           <span className="sov-label">Map Pack</span>
-          <RankBadge size="lg" badge={mapRankBadge({ found: business.found, position: business.position })} />
+          <RankNumber size="lg" badge={mapRankBadge({ found: business.found, position: business.position })} />
         </div>
         <div className="sov-divider" aria-hidden="true" />
         <div className="sov-stat">
           <span className="sov-label">Organic</span>
-          <RankBadge
+          <RankNumber
             size="lg"
             badge={organicRankBadge({ checked: business.organicChecked, position: business.organicPosition })}
           />
         </div>
       </div>
       {business.organicChecked && (
-        <p className="note sov-note">Regular Google results as of {formatDay(business.organicCheckedAt)}.</p>
+        <p className="note sov-note">Regular Google results as of <span title={formatFullDate(business.organicCheckedAt)}>{formatDay(business.organicCheckedAt)}</span>.</p>
       )}
       {!business.organicChecked && (
         <p className="note sov-note">

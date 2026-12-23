@@ -71,6 +71,13 @@ export default function Dashboard() {
   const wantedBusinessRef = useRef(null);
   const historyModeRef = useRef("replace");
 
+  // A fresh load starts at the top. Browsers otherwise restore the old scroll position on reload, which lands
+  // somewhere arbitrary once the cards have loaded. (The homepage-form link still scrolls to the Add form itself.)
+  useEffect(() => {
+    if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
+    window.scrollTo(0, 0);
+  }, []);
+
   async function loadCategories() {
     try {
       const json = await fetchJson("/api/categories");
@@ -204,8 +211,12 @@ export default function Dashboard() {
   // Back/forward: show the view the address bar now describes.
   useEffect(() => {
     function onPopState() {
-      const { category, businessId } = parseDashboardParams(window.location.search);
-      if (!category || !categories.includes(category)) return;
+      if (categories.length === 0) return;
+      // An address with no known category (the homepage-form link, or a bare /dashboard) means the default view.
+      const parsed = parseDashboardParams(window.location.search);
+      const known = parsed.category && categories.includes(parsed.category);
+      const category = known ? parsed.category : categories[0];
+      const businessId = known ? parsed.businessId : null;
       historyModeRef.current = "replace";
       setHighlightAt(null);
       setFocusRequest(null);
@@ -305,17 +316,15 @@ export default function Dashboard() {
       <SectionNav />
 
       <main className="page dash-page">
-        <h1 className="page-title">Dashboard</h1>
-        <p className="page-subtitle">See where your shop shows up on Google Maps</p>
-
-        {staleDays !== null && <div className="stale-banner">Last checked {staleDays} days ago</div>}
-
-        {categoriesError && <div className="error-banner">Couldn't load categories: {categoriesError}</div>}
-
         <section id="overview" className="dash-section" tabIndex={-1} aria-labelledby="overview-title">
-          <h2 className="section-title" id="overview-title">
+          <h1 className="section-title" id="overview-title">
             Overview
-          </h2>
+          </h1>
+          <p className="page-subtitle">See where your shop shows up on Google Maps</p>
+
+          {staleDays !== null && <div className="stale-banner">Last checked {staleDays} days ago</div>}
+
+          {categoriesError && <div className="error-banner">Couldn't load categories: {categoriesError}</div>}
 
           {categories.length > 0 && (
             <div className="tabs" role="group" aria-label="Category">
@@ -336,7 +345,10 @@ export default function Dashboard() {
 
           <div className="card">
             <div className="alerts-header">
-              <h3 className="card-title">Tracked businesses</h3>
+              <h3 className="card-title">
+                Tracked businesses
+                {demoCategories.includes(activeCategory) && <DemoBadge />}
+              </h3>
               {selectedBusiness &&
                 (selectedBusiness.isDemo ? (
                   <p className="note run-check-note">Sample data. Live checks are turned off for this business.</p>
@@ -366,7 +378,6 @@ export default function Dashboard() {
               <div className="card" id="rank-history-card">
                 <h3 className="card-title">
                   Rank history — {selectedBusiness.name}
-                  {selectedBusiness.isDemo && <DemoBadge />}
                 </h3>
                 {detailLoading ? <p className="loading">Loading…</p> : <RankChart history={history} businessName={selectedBusiness.name} highlightAt={highlightAt} />}
               </div>

@@ -22,9 +22,9 @@ describe("heatmapCell", () => {
     assert.equal(heatmapCell(at(20)).text, "20");
   });
 
-  test("not in the top 20 is crimson with a dash, and a failed point is muted with a mark", () => {
+  test("not in the top 20 is crimson with a dash, and a failed point is muted and says n/a", () => {
     assert.deepEqual(heatmapCell(at(null)), { tone: "crimson", text: "–", label: "not in the top 20" });
-    assert.deepEqual(heatmapCell(at(null, { failed: true })), { tone: "muted", text: "!", label: "could not be checked" });
+    assert.deepEqual(heatmapCell(at(null, { failed: true })), { tone: "muted", text: "n/a", label: "could not be checked" });
     assert.equal(heatmapCell(at(21)).tone, "crimson");
   });
 

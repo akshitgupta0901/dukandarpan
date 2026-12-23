@@ -1,18 +1,7 @@
 "use client";
 
-import DemoBadge from "./DemoBadge";
 import AlertIcon from "./AlertIcon";
-
-function formatAlertTime(iso) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  return d.toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
+import { formatDayTime, formatFullDate } from "../lib/format-date.mjs";
 
 function AlertBadge({ type }) {
   const label = type === "fell_out" ? "Fell out" : type === "overtaken" ? "Overtaken" : "Rank drop";
@@ -65,10 +54,9 @@ export default function AlertsPanel({ alerts, loading, error, onRefresh, onSelec
                     {/* An overtake message starts with the competitor's name ("X just outranked you"), so set it off. */}
                     {a.alertType === "overtaken" ? " — " : " "}
                     {a.message}
-                    {a.isDemo && <DemoBadge label="Demo" />}
                   </div>
                   <div className="alert-meta">
-                    "{a.queryText}" ({a.category}) · {formatAlertTime(a.createdAt)} ·{" "}
+                    "{a.queryText}" ({a.category}) · <span title={formatFullDate(a.createdAt)}>{formatDayTime(a.createdAt)}</span> ·{" "}
                     {a.isDemo ? (
                       <span>Sample alert, nothing was sent</span>
                     ) : (

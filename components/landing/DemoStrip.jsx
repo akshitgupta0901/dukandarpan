@@ -7,6 +7,7 @@ import { m, usePrefersReducedMotion, useCountUp } from "./Motion";
 import DemoBadge from "../DemoBadge";
 import { SPARK_WIDTH, SPARK_HEIGHT } from "../../lib/sparkline.mjs";
 import { terrainLayout } from "../../lib/geo-terrain.mjs";
+import { TONE_BAND } from "../../lib/rank-badge.mjs";
 import { chooseHeroMode } from "../../lib/hero-mode.mjs";
 import { useResolvedTheme } from "../useResolvedTheme";
 import { webglAvailable } from "../webgl";
@@ -25,20 +26,6 @@ class TerrainBoundary extends Component {
   render() {
     return this.state.failed ? null : this.props.children;
   }
-}
-
-// The landing page uses one hue (clay) in four strengths instead of the dashboard's rank colours: darker means a better rank.
-const CELL_BAND = { gold: "top", green: "top", amber: "mid", neutral: "low", crimson: "none", muted: "none" };
-
-// The same clay strengths as the flat cells (.lp-cell-* in landing.css), as solid colours for the 3D pillars.
-const CLAY_SHADES = {
-  light: { top: "#d97757", mid: "#e9ae96", low: "#f2d9cb", none: "#e4e0d6" },
-  dark: { top: "#d97757", mid: "#8f5641", low: "#4d342a", none: "#2e2c29" },
-};
-
-function clayColors(theme) {
-  const shades = CLAY_SHADES[theme === "dark" ? "dark" : "light"];
-  return Object.fromEntries(Object.entries(CELL_BAND).map(([tone, band]) => [tone, shades[band]]));
 }
 
 /**
@@ -118,7 +105,6 @@ function DemoGrid({ grid, inView, reduce }) {
   const mid = Math.floor((grid.size - 1) / 2);
   const [selected, setSelected] = useState(`${mid}:${mid}`);
   const cells = useMemo(() => terrainLayout(grid.cells, grid.size), [grid]);
-  const colors = useMemo(() => clayColors(theme), [theme]);
   const picked = cells.find((c) => c.key === selected);
 
   useEffect(() => {
@@ -148,7 +134,7 @@ function DemoGrid({ grid, inView, reduce }) {
           aria-label={`Local grid: in the top 3 at ${grid.summary.top3} of ${grid.summary.measured} points`}
         >
           {grid.cells.map((cell) => (
-            <m.div key={`${cell.row}:${cell.col}`} className={`lp-cell lp-cell-${CELL_BAND[cell.tone] ?? "none"}`} variants={cellVariants}>
+            <m.div key={`${cell.row}:${cell.col}`} className={`lp-cell lp-cell-${TONE_BAND[cell.tone] ?? "none"}`} variants={cellVariants}>
               {cell.text}
             </m.div>
           ))}
@@ -162,7 +148,6 @@ function DemoGrid({ grid, inView, reduce }) {
                 selectedKey={selected}
                 onSelect={(row, col) => setSelected(`${row}:${col}`)}
                 theme={theme}
-                colors={colors}
                 active={onScreen}
                 reduceMotion={reduce}
                 onReady={() => setReady(true)}

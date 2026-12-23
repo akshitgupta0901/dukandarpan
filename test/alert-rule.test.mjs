@@ -73,11 +73,14 @@ describe("overtake and Telegram text", () => {
     );
   });
 
-  test("each alert type gets its own emoji, and the layout is unchanged", () => {
+  test("each alert type is named in words, with no emoji", () => {
     const base = { businessName: "Zaitoon", queryText: "restaurant near VIT Vellore", category: "restaurant", message: "m" };
-    assert.equal(formatTelegramText({ ...base, type: "fell_out" }), '\u{1F6A8} *Zaitoon*\nm\nQuery: "restaurant near VIT Vellore" (restaurant)');
-    assert.ok(formatTelegramText({ ...base, type: "rank_drop" }).startsWith("\u{1F53B} "));
-    assert.ok(formatTelegramText({ ...base, type: "overtaken" }).startsWith("\u{26A0}\u{FE0F} "));
+    assert.equal(formatTelegramText({ ...base, type: "fell_out" }), 'Fell out of the top 20: *Zaitoon*\nm\nQuery: "restaurant near VIT Vellore" (restaurant)');
+    assert.ok(formatTelegramText({ ...base, type: "rank_drop" }).startsWith("Rank drop: *Zaitoon*"));
+    assert.ok(formatTelegramText({ ...base, type: "overtaken" }).startsWith("Overtaken: *Zaitoon*"));
+    for (const type of ["fell_out", "rank_drop", "overtaken", "unknown"]) {
+      assert.doesNotMatch(formatTelegramText({ ...base, type }), /\p{Extended_Pictographic}/u);
+    }
   });
 
   test("Markdown characters in names are escaped so Telegram can't reject the message", () => {

@@ -1,5 +1,6 @@
 import { Reveal } from "./Motion";
 import HeroPhoto from "./HeroPhoto";
+import Icon from "../Icon";
 
 /** The headline rises in word by word (pure CSS, so it works before any script runs; see .lp-word in landing.css). */
 function Words({ text, start = 0, className }) {
@@ -61,14 +62,12 @@ export default function Hero({ demo }) {
               </label>
               <button type="submit" className="lp-btn lp-btn-primary lp-btn-shine lp-track-btn">
                 Track my shop
-                <span aria-hidden="true" className="lp-arrow">
-                  →
-                </span>
+                <Icon name="arrow-right" size={16} className="lp-arrow" />
               </button>
             </div>
           </form>
           <a href="#how" className="lp-textlink">
-            See how it works <span aria-hidden="true">↓</span>
+            See how it works <Icon name="arrow-down" size={14} />
           </a>
         </Reveal>
         <Reveal as="p" delay={0.7} className="lp-fineprint" y={10}>

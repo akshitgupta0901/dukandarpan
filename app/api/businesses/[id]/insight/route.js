@@ -12,7 +12,7 @@ export const maxDuration = 30;
  * recomputes anything. The cache holds one text in one language: asking for the
  * other language returns an empty result (`insight: null`) so the UI offers to
  * generate it, rather than showing the wrong language. `fresh` tells the UI
- * whether to offer "Get insight" or "Refresh insight".
+ * whether to offer "Get advice" or "Refresh advice".
  */
 export async function GET(request, { params }) {
   const { id } = await params;
@@ -54,7 +54,7 @@ export async function GET(request, { params }) {
  * Always recomputes the recommendation (the competitor teardown from the stored
  * stored search results, or the rule-based text when there is nothing to compare) and
  * overwrites the cache --
- * only runs on an explicit "Get insight" / "Refresh insight" click (see components/InsightCard.jsx). Never called
+ * only runs on an explicit "Get advice" / "Refresh advice" click (see components/InsightCard.jsx). Never called
  * automatically on page load. `language` in the response is the language of the text
  * returned: the rule-based text is always English, even when Hinglish was asked for.
  */

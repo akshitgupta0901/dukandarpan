@@ -1,5 +1,7 @@
 "use client";
 
+import Icon from "./Icon";
+
 const RUPEES = ["", "₹", "₹₹", "₹₹₹", "₹₹₹₹"];
 
 // One comparison: your value against the top-3 average, as two bars on a shared scale.
@@ -79,8 +81,9 @@ export default function BenchmarkPanel({ data }) {
         <ul className="health-list">
           {benchmark.checklist.map((c) => (
             <li key={c.key} className={c.you ? "health-ok" : "health-miss"}>
-              <span className="health-icon" aria-label={c.you ? "Yes" : "Missing"}>
-                {c.you ? "✓" : "✕"}
+              <span className="health-icon">
+                <Icon name={c.you ? "check" : "cross"} size={14} />
+                <span className="sr-only">{c.you ? "Yes:" : "Missing:"}</span>
               </span>
               <span className="health-label">{c.label}</span>
               <span className="health-note">

@@ -5,10 +5,7 @@ import Modal from "./Modal";
 import { fetchJson } from "../lib/fetch-json.mjs";
 import { formatJson, truncateLines, tokenizeLine, DEFAULT_COLLAPSE_LINES } from "../lib/json-view.mjs";
 import { nextTabIndex } from "../lib/tabs.mjs";
-
-function formatFetched(iso) {
-  return new Date(iso).toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-}
+import { formatDayTime, formatFullDate } from "../lib/format-date.mjs";
 
 async function copyText(text) {
   try {
@@ -120,7 +117,7 @@ export default function RawDataModal({ businessId, businessName, onClose }) {
               {tab.available ? (
                 <>
                   <p className="raw-meta">
-                    Fetched {formatFetched(tab.checkedAt)} · engine={tab.engine} · query: {data.queryText}
+                    Fetched <span title={formatFullDate(tab.checkedAt)}>{formatDayTime(tab.checkedAt)}</span> · engine={tab.engine} · query: {data.queryText}
                   </p>
                   {tab.note && <p className="raw-notice">{tab.note}</p>}
 

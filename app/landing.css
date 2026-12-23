@@ -349,6 +349,7 @@
 
 .lp-arrow {
   display: inline-block;
+  vertical-align: -0.15em;
   transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -793,6 +794,9 @@
 }
 
 .lp-float-gain {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 3px 8px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--clay) 16%, transparent);

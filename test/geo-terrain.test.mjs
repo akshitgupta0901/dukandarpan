@@ -68,7 +68,7 @@ describe("terrain layout", () => {
       [
         ["gold", "#1"],
         ["crimson", "–"],
-        ["muted", "!"],
+        ["muted", "n/a"],
       ]
     );
   });
@@ -85,6 +85,15 @@ describe("tone colours", () => {
     assert.equal(toneColor("gold", "dark"), TONE_COLORS.dark.gold);
     assert.equal(toneColor("nonsense", "light"), TONE_COLORS.light.muted);
     assert.equal(toneColor("green", "anything"), TONE_COLORS.light.green);
+  });
+  test("one clay colour: darker means a better rank, and the top 3 share the strongest shade", () => {
+    for (const theme of ["light", "dark"]) {
+      const c = TONE_COLORS[theme];
+      assert.equal(c.gold, "#d97757");
+      assert.equal(c.green, c.gold);
+      assert.equal(c.crimson, c.muted);
+      assert.equal(new Set([c.gold, c.amber, c.neutral, c.crimson]).size, 4);
+    }
   });
 });
 

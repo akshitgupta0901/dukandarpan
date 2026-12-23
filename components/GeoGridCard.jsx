@@ -8,6 +8,7 @@ import { useResolvedTheme } from "./useResolvedTheme";
 import { webglAvailable } from "./webgl";
 import { gridCredits } from "../lib/geo-grid.mjs";
 import { formatScanWait } from "../lib/scan-wait.mjs";
+import { formatDayTime, formatFullDate } from "../lib/format-date.mjs";
 import {
   heatmapCell,
   cellAriaLabel,
@@ -17,7 +18,6 @@ import {
   formatCoords,
   RADIUS_CHOICES,
 } from "../lib/geo-grid-view.mjs";
-import DemoBadge from "./DemoBadge";
 
 // three.js and the terrain scene are only downloaded when someone opens the 3D view.
 const GeoTerrain = dynamic(() => import("./three/GeoTerrain"), { ssr: false, loading: () => null });
@@ -37,13 +37,13 @@ class TerrainBoundary extends Component {
   }
 }
 
+// One clay colour, darker means a better rank (lib/rank-badge.mjs, TONE_BAND). Every cell also shows its rank.
 const LEGEND = [
-  { tone: "gold", text: "#1" },
-  { tone: "green", text: "#2 to #3" },
+  { tone: "green", text: "#1 to #3" },
   { tone: "amber", text: "#4 to #10" },
   { tone: "neutral", text: "#11 to #20" },
-  { tone: "crimson", text: "Not in top 20" },
-  { tone: "muted", text: "Could not be checked" },
+  { tone: "crimson", text: "Not in top 20 (–)" },
+  { tone: "muted", text: "Could not be checked (n/a)" },
 ];
 
 const clamp = (n, max) => Math.min(Math.max(n, 0), max);
@@ -212,7 +212,6 @@ export default function GeoGridCard({ business }) {
     <div className="card" id="geo-grid-card">
       <h3 className="card-title">
         Local grid — {business.name}
-        {(view?.isDemo || scan?.isDemo) && <DemoBadge />}
       </h3>
       <p className="card-subtitle">
         Your rank on Google Maps from different points around {view?.queryText ? `"${view.queryText}"` : "the tracked location"}. Rank
@@ -317,7 +316,7 @@ export default function GeoGridCard({ business }) {
           <div className="geo-detail" aria-live="polite">
             {scan.summaryText && <p className="geo-summary">{scan.summaryText}</p>}
             <p className="note">
-              {scan.isDemo ? "Sample scan, generated for the demo." : `Scanned ${new Date(scan.createdAt).toLocaleString()}.`}
+              {scan.isDemo ? "Sample scan, generated for the demo." : <>Scanned <span title={formatFullDate(scan.createdAt)}>{formatDayTime(scan.createdAt)}</span>.</>}
             </p>
             {selectedPoint && (
               <>
@@ -338,7 +337,7 @@ export default function GeoGridCard({ business }) {
                           </span>
                           {entry.reviews != null && (
                             <span className="competitor-meta">
-                              {entry.rating != null ? `${entry.rating.toFixed(1)}★ · ` : ""}
+                              {entry.rating != null ? `Rated ${entry.rating.toFixed(1)} · ` : ""}
                               {entry.reviews.toLocaleString()} reviews
                             </span>
                           )}

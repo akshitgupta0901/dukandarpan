@@ -193,12 +193,12 @@ function Studio({ theme }) {
   return null;
 }
 
-function Pillar({ cell, geometry, theme, selected, motion, onSelect, labelled, colors }) {
+function Pillar({ cell, geometry, theme, selected, motion, onSelect, labelled }) {
   const mesh = useRef(null);
   const label = useRef(null);
   const outline = useRef(null);
   const hovered = useRef(false);
-  const color = useMemo(() => new Color(colors?.[cell.tone] ?? toneColor(cell.tone, theme)), [cell.tone, theme, colors]);
+  const color = useMemo(() => new Color(toneColor(cell.tone, theme)), [cell.tone, theme]);
   const texture = useMemo(() => srgb(labelCanvas(cell.text, { selected, theme })), [cell.text, selected, theme]);
   useEffect(() => () => texture.dispose(), [texture]);
 
@@ -343,7 +343,7 @@ function Plate({ gridSize, theme }) {
   );
 }
 
-function Terrain({ cells, gridSize, selectedKey, onSelect, theme, motion, colors }) {
+function Terrain({ cells, gridSize, selectedKey, onSelect, theme, motion }) {
   const geometry = useMemo(() => pillarGeometry(), []);
   useEffect(() => () => geometry.dispose(), [geometry]);
   const pal = PALETTE[theme];
@@ -379,7 +379,6 @@ function Terrain({ cells, gridSize, selectedKey, onSelect, theme, motion, colors
           selected={cell.key === selectedKey}
           motion={motion}
           onSelect={onSelect}
-          colors={colors}
           // On the big 7 x 7 grid only the strongest points keep a label (hover shows the rest), so it stays readable.
           labelled={gridSize <= 5 || cell.tone === "gold" || cell.tone === "green"}
         />
@@ -391,10 +390,10 @@ function Terrain({ cells, gridSize, selectedKey, onSelect, theme, motion, colors
 
 /**
  * @param {{ cells: ReturnType<import("../../lib/geo-terrain.mjs").terrainLayout>, gridSize: number, selectedKey: string|null,
- *   onSelect: (row:number, col:number) => void, theme: "light"|"dark", active: boolean, reduceMotion: boolean, onReady?: () => void,
- *   colors?: Record<string, string> }} props  `colors` overrides the pillar colour per rank tone (the landing page uses clay shades).
+ *   onSelect: (row:number, col:number) => void, theme: "light"|"dark", active: boolean, reduceMotion: boolean, onReady?: () => void }} props
+ *   Pillars are clay at the rank's strength (lib/geo-terrain.mjs), the same on the dashboard and the homepage.
  */
-export default function GeoTerrain({ cells, gridSize, selectedKey, onSelect, theme = "light", active = true, reduceMotion = false, onReady, colors }) {
+export default function GeoTerrain({ cells, gridSize, selectedKey, onSelect, theme = "light", active = true, reduceMotion = false, onReady }) {
   const wrap = useRef(null);
   const invalidateRef = useRef(null);
   const motion = useMemo(() => {
@@ -481,7 +480,7 @@ export default function GeoTerrain({ cells, gridSize, selectedKey, onSelect, the
       >
         <Clock motion={motion} onReady={onReady} />
         <Rig gridSize={gridSize} motion={motion} view={motion.view} />
-        <Terrain cells={cells} gridSize={gridSize} selectedKey={selectedKey} onSelect={onSelect} theme={theme} motion={motion} colors={colors} />
+        <Terrain cells={cells} gridSize={gridSize} selectedKey={selectedKey} onSelect={onSelect} theme={theme} motion={motion} />
       </Canvas>
     </div>
   );

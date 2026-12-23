@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import LivePhoto from "./LivePhoto";
+import Icon from "../Icon";
 
 // Where the glass of the mirror is in the render (image pixels), for the reflection effects. See DepthPhoto.jsx.
 const MIRROR = {
@@ -62,7 +63,12 @@ export default function HeroPhoto({ card }) {
           <p className="lp-float-query">&ldquo;{card.queryText}&rdquo;</p>
           <div className="lp-float-rank">
             <span className="lp-float-num">#{card.currentRank}</span>
-            {card.placesGained > 0 && <span className="lp-float-gain">▲ {card.placesGained} in {card.days} days</span>}
+            {card.placesGained > 0 && (
+              <span className="lp-float-gain">
+                <Icon name="arrow-up" size={12} />
+                Up {card.placesGained} in {card.days} days
+              </span>
+            )}
           </div>
         </div>
       )}

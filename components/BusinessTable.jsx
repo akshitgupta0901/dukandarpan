@@ -1,46 +1,35 @@
 "use client";
 
 import { mapRankBadge } from "../lib/rank-badge.mjs";
-import DemoBadge from "./DemoBadge";
-import RankBadge from "./RankBadge";
+import { formatDayTime, formatFullDate } from "../lib/format-date.mjs";
+import RankNumber from "./RankNumber";
+import Icon from "./Icon";
 
-function formatCheckedAt(iso) {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  return d.toLocaleString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
+/** Change since the previous check: a thin arrow and the number of places, or words when there is no count. */
 function Trend({ trend, change }) {
-  if (trend === "up") {
+  if (trend === "up" || trend === "down") {
+    const up = trend === "up";
+    if (change == null) {
+      // No position count: the business moved into or out of the top 20.
+      return (
+        <span className={`trend trend-${trend}`} title={up ? "Back in the top 20 since the last check" : "Fell out of the top 20 since the last check"}>
+          {up ? "New" : "Dropped out"}
+        </span>
+      );
+    }
     return (
-      <span className="trend trend-up" title="Rank improved since the last check">
-        ▲{change != null && ` ${change}`}
+      <span className={`trend trend-${trend}`} title={`${up ? "Up" : "Down"} ${change} since the last check`}>
+        <Icon name={up ? "arrow-up" : "arrow-down"} size={12} />
+        <span className="sr-only">{up ? "Up" : "Down"} </span>
+        {change}
       </span>
     );
   }
-  if (trend === "down") {
-    return (
-      <span className="trend trend-down" title="Rank dropped since the last check">
-        ▼{change != null && ` ${change}`}
-      </span>
-    );
-  }
-  if (trend === "flat") {
-    return (
-      <span className="trend trend-flat" title="No change since the last check">
-        —
-      </span>
-    );
-  }
+  const text = trend === "flat" ? "No change since the last check" : "Not enough history yet";
   return (
-    <span className="trend trend-flat" title="Not enough history yet">
-      —
+    <span className="trend trend-flat" title={text}>
+      <span aria-hidden="true">—</span>
+      <span className="sr-only">{text}</span>
     </span>
   );
 }
@@ -54,32 +43,44 @@ export default function BusinessTable({ businesses, selectedId, onSelect }) {
     <table className="table">
       <thead>
         <tr>
-          <th>Business</th>
-          <th>Rank</th>
-          <th>Trend</th>
-          <th>Last checked</th>
+          <th scope="col">Business</th>
+          <th scope="col" className="num">
+            Rank
+          </th>
+          <th scope="col" className="num">
+            Change
+          </th>
+          <th scope="col" className="num">
+            Last checked
+          </th>
         </tr>
       </thead>
       <tbody>
-        {businesses.map((b) => (
-          <tr
-            key={b.id}
-            className={b.id === selectedId ? "selected" : ""}
-            onClick={() => onSelect(b.id)}
-          >
-            <td className="business-name">
-              {b.name}
-              {b.isDemo && <DemoBadge />}
-            </td>
-            <td>
-              <RankBadge badge={mapRankBadge({ found: b.found, position: b.position })} />
-            </td>
-            <td>
-              <Trend trend={b.trend} change={b.trendChange} />
-            </td>
-            <td>{formatCheckedAt(b.checkedAt)}</td>
-          </tr>
-        ))}
+        {businesses.map((b) => {
+          const selected = b.id === selectedId;
+          return (
+            <tr key={b.id} className={selected ? "selected" : ""} onClick={() => onSelect(b.id)}>
+              <th scope="row" className="business-name">
+                {/* The button makes the row reachable by keyboard; a click anywhere on the row does the same. */}
+                <button type="button" className="row-select" aria-pressed={selected} onClick={(e) => {
+                    e.stopPropagation();
+                    onSelect(b.id);
+                  }}>
+                  {b.name}
+                </button>
+              </th>
+              <td className="num">
+                <RankNumber badge={mapRankBadge({ found: b.found, position: b.position })} />
+              </td>
+              <td className="num">
+                <Trend trend={b.trend} change={b.trendChange} />
+              </td>
+              <td className="num table-date">
+                {b.checkedAt ? <span title={formatFullDate(b.checkedAt)}>{formatDayTime(b.checkedAt)}</span> : <span className="muted">Not checked yet</span>}
+              </td>
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   );

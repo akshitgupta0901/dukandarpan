@@ -3,8 +3,9 @@ import { Reveal } from "./Motion";
 import { Magnetic, SpotlightList } from "./Effects";
 import Backdrop from "./Backdrop";
 import LivePhoto from "./LivePhoto";
+import Icon from "../Icon";
 
-function Icon({ children }) {
+function FeatureIcon({ children }) {
   return (
     <svg className="lp-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {children}
@@ -151,7 +152,7 @@ export function FeatureGrid() {
           {FEATURES.map((f, i) => (
             <Reveal as="li" key={f.title} delay={(i % 4) * 0.07} className="lp-card-cell">
               <div className="lp-feature lp-spot">
-                <Icon>{f.icon}</Icon>
+                <FeatureIcon>{f.icon}</FeatureIcon>
                 <h3 className="lp-h3">{f.title}</h3>
                 <p className="lp-body-sm">{f.text}</p>
               </div>
@@ -178,9 +179,7 @@ export function FinalCta() {
               <Magnetic>
                 <Link href="/dashboard" className="lp-btn lp-btn-primary lp-btn-shine">
                   Open the dashboard
-                  <span aria-hidden="true" className="lp-arrow">
-                    →
-                  </span>
+                  <Icon name="arrow-right" size={16} className="lp-arrow" />
                 </Link>
               </Magnetic>
             </div>
